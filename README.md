@@ -8,11 +8,11 @@ Base: firmware Zoom 1.20. Versione 0.2, di prova: finora verificata solo in un e
 - **Conversione**: i WAV che non sono a 48 kHz li converte il mixer; MP3, M4A, FLAC e OGG li converte l'editor.
 - **AUX stereo**: AUX SEND 1 e 2 come sinistro e destro, con una posizione propria per ogni canale.
 
-In lista: effetti SCIA e TIMELAG.
+In lista: effetti SCIA e TIMELAG nel posto Spring, scelti dall'editor, senza togliere lo Spring originale.
 
 ## Usarlo
 
-Editor: [`editor/l6-editor.html`](editor/l6-editor.html), con Chrome o Edge. Istruzioni: [`docs/LEGGIMI.txt`](docs/LEGGIMI.txt).
+Editor: [`editor/l6-editor.html`](editor/l6-editor.html), con Chrome o Edge. Guida: [`docs/GUIDA.md`](docs/GUIDA.md).
 Messaggi MIDI: [`docs/protocollo.md`](docs/protocollo.md).
 
 Il firmware di Zoom non è in questo repository. Per costruire `L6.BIN` serve quello originale 1.20, scaricato dal sito Zoom:
