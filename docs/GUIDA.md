@@ -61,8 +61,7 @@ Anche senza computer: se tieni premuto il tasto della scena in cui sei, si salva
 - Sul mixer premi **SEL**: Hall, Room, *TIMELAG*, Spring, *SCIA*, Delay, Echo. TIMELAG usa la spia di Room, SCIA quella di Spring: con i nostri la spia si spegne un attimo a ogni battuta, insieme al lampo di TAP.
 - Alza la mandata EFX dei canali e regola **EFX RTN**, come per gli altri effetti.
 - **TAP** dà il tempo degli echi: battilo e le luci lo seguono. L'editor lo mostra in millisecondi e BPM.
-- Gli altri parametri sono nell'editor, alla voce «Effetto interno». Lì scegli anche se SEL passa da tutti e due o solo da uno.
-- Per tenere effetto e parametri in una scena, tieni premuto il suo tasto sul mixer.
+- Gli altri parametri sono nell'editor, alla voce «Effetto interno». Lì scegli anche se SEL passa da tutti e due o solo da uno. Si salvano con la scena, tenendo premuto il suo tasto.
 - **Hold** blocca il nastro di TIMELAG: quello che c'è continua a girare, il suono nuovo non entra. Cambiando effetto si spegne.
 
 ## 6. AUX stereo
@@ -85,4 +84,4 @@ Una scena salvata in mono e richiamata in stereo usa il vecchio valore di AUX 2 
 | ZOOM L6 Editor mostra Room o Spring | è TIMELAG o SCIA: quell'editor non li conosce |
 | Il mixer resta spento e buio | metti il `L6.BIN` originale sulla scheda con il lettore, stacca i cavi USB e togli le batterie, ricollega l'alimentazione e reinstalla |
 
-Quando segnali un problema, apri «Porte MIDI e registro» in fondo all'editor, premi **Copia il registro** e mandalo a Mario insieme a cosa stavi facendo.
+Problemi: apri «Porte MIDI e registro» in fondo all'editor, premi **Copia il registro** e mandalo a Mario.
