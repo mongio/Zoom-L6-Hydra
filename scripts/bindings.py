@@ -119,6 +119,8 @@ firmware_functions! {
     pub unsafe fn efx_choose(number: u32, kind: u32) at 0x8003_f758;
     pub unsafe fn efx_apply(bus: u32, kind: u32, first: u32, second: u32, refresh: u32) at 0x8000_2388;
     pub unsafe fn panel_efx_light(kind: u32, on: u32) at 0x8000_76f8;
+    /// A panel light: TAP is 0, 5, 0 and 0x10 lit / 0 off.
+    pub unsafe fn panel_light(row: u32, column: u32, zero: u32, level: u32) at 0x8003_b688;
     /// TAP: a tap; the first one's start; ms between taps (0 = none yet); the
     /// timer that forgets them.
     pub unsafe fn efx_tap() at 0x8004_03d0;

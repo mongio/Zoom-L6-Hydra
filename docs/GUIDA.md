@@ -1,4 +1,4 @@
-# L6 Extended 0.3: guida rapida
+# L6 Extended 0.4: guida rapida
 
 Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova: finora ha girato solo in un emulatore. Installala con calma, non prima di una serata.
 
@@ -14,8 +14,8 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 ## 2. Aprire l'editor
 
 1. Collega la L6 al computer via USB e chiudi ZOOM L6 Editor.
-2. Apri `l6-editor.html` con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
-3. In alto deve comparire «Collegata, L6 Extended 0.3».
+2. Apri `l6-editor.html`, o l'editor della L6 su [Editor Lab](https://mongio.github.io/Editor-Lab/), con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
+3. In alto deve comparire «Collegata, L6 Extended 0.4».
 
 ![L'editor con i quattro pad della scena A](img/editor.png)
 
@@ -34,7 +34,7 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 
 1. Nell'editor scegli **Scena A**, **B** o **C**.
 2. Per ogni pad scegli campione, modo, livello, fade in, fade out e mandata all'effetto interno. Si salva da solo.
-3. Se la scena non esiste ancora, tieni premuto il suo tasto sul mixer finché si accende. I pad scelti nell'editor restano.
+3. Se la scena non esiste ancora, tieni premuto il suo tasto sul mixer per più di un secondo, finché si accende. I pad scelti nell'editor restano.
 4. Per richiamarla dai un tocco breve al tasto: cambiano mixer e pad insieme.
 
 I quattro modi:
@@ -58,9 +58,9 @@ Anche senza computer: se tieni premuto il tasto della scena in cui sei, si salva
 ## 5. TIMELAG e SCIA
 
 - **TIMELAG** è un eco a nastro lungo, fino a 3,4 secondi, che si accumula. **SCIA** è un delay che entra nel riverbero.
-- Sul mixer premi **SEL**: Hall, Room, *TIMELAG*, Spring, *SCIA*, Delay, Echo. La spia di Room lampeggia con TIMELAG, quella di Spring con SCIA.
+- Sul mixer premi **SEL**: Hall, Room, *TIMELAG*, Spring, *SCIA*, Delay, Echo. TIMELAG usa la spia di Room, SCIA quella di Spring: con i nostri la spia si spegne un attimo a ogni battuta, insieme al lampo di TAP.
 - Alza la mandata EFX dei canali e regola **EFX RTN**, come per gli altri effetti.
-- **TAP** dà il tempo degli echi.
+- **TAP** dà il tempo degli echi: battilo e le luci lo seguono. L'editor lo mostra in millisecondi e BPM.
 - Gli altri parametri sono nell'editor, alla voce «Effetto interno». Lì scegli anche se SEL passa da tutti e due o solo da uno.
 - Per tenere effetto e parametri in una scena, tieni premuto il suo tasto sul mixer.
 - **Hold** blocca il nastro di TIMELAG: quello che c'è continua a girare, il suono nuovo non entra. Cambiando effetto si spegne.

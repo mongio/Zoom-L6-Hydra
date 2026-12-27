@@ -6,7 +6,7 @@ Cartella: 0-3 PAD1-PAD4, 4 COMUNE, 7F ovunque. Versione dei messaggi: 3 (dalla 0
 
 | Comando | Dal computer | Risposta |
 | --- | --- | --- |
-| `00` | – | versione messaggi (3), 0B, versione 0, 3 |
+| `00` | – | versione messaggi (3), 0B, versione 0, 4 |
 | `10` stato | – | stereo, pad seguono, cambio, uno alla volta, scena, scene salvate, scheda + 2·registra, file mancanti, 4 pad (0 fermo 1 suona 2 pausa), 3 «insieme» delle scene, 6 × (AUX 1, AUX 2, mute), effetto (0 Hall 1 Room 2 Spring 3 Delay 4 Echo), nostri (bit 0 TIMELAG al posto di Room, bit 1 SCIA al posto di Spring) |
 | `11` opzione | 0 stereo / 1 pad seguono / 2 cambio (0 ferma 1 sfuma 2 sfuma e riparte), valore | stato |
 | `12` leggi | scena, pad | scena, pad, tipo (0 lascia 1 nessuno 2 file), trovato, livello, modo, fade in (14), fade out (14), mandata, cartella, nome UTF-16…8 |

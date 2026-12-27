@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L6 Extended 0.3 – Editor</title>
+<title>L6 Extended 0.4 – Editor</title>
 <!-- L6 Extended, editor per la Zoom L6. Autore: Mario (mongio), GPL-3.0-or-later. Non affiliato a ZOOM. -->
 <style>
 :root{--bg:#15171a;--panel:#1f2226;--panel2:#272b30;--line:#3a4048;--text:#e6e8eb;--dim:#a3aab3;--acc:#f0a030;--acc2:#4fb3d9;--ok:#5ec27a;--bad:#ee6a60}
@@ -83,7 +83,7 @@ body.off .live{opacity:.5}
 </section>
 <section class="live">
   <h2>Effetto interno</h2>
-  <p>TIMELAG sta accanto a Room e SCIA accanto a Spring. Sul mixer si scelgono con SEL, come gli altri: la spia di Room o di Spring lampeggia quando suona il nuovo. Con TIMELAG e SCIA il tasto TAP dà il tempo. Per tenere effetto e valori in una scena, tieni premuto il suo tasto sul mixer.</p>
+  <p>TIMELAG sta accanto a Room e SCIA accanto a Spring. Sul mixer si scelgono con SEL, come gli altri: con il nuovo la spia di Room o di Spring si spegne un attimo a ogni battuta, insieme a TAP. Il tasto TAP dà il tempo. Per tenere effetto e valori in una scena, tieni premuto il suo tasto sul mixer.</p>
   <div class="bar"><div class="seg" id="kinds" role="group" aria-label="Effetto"></div></div>
   <div class="fx" id="fx"></div>
 </section>
@@ -176,7 +176,7 @@ function got(m){
   if(c!==STATUS)log('←',m);
   if(c===HELLO){
     if(b[1]!==0x0b)return off('Questo editor è per la L6, non per la L6max.');
-    if(b[0]!==3)return off(`Sul mixer c\u2019è L6 Extended ${b[2]}.${b[3]}: questo editor vuole la 0.3.`);
+    if(b[0]!==3)return off(`Sul mixer c\u2019è L6 Extended ${b[2]}.${b[3]}: questo editor vuole la 0.3 o la 0.4.`);
     document.body.classList.remove('off');say(`Collegata, L6 Extended ${b[2]}.${b[3]}`,'ok');poll.n=0;reload();send(EFX);send(STATUS);
   }else if(c===STATUS){
     const was=st;
@@ -235,6 +235,7 @@ function write(sc,p,s){
   },250);
 }
 const db=v=>v===0?'−∞ dB':(v>49?'+':v<49?'−':'')+Math.abs(v-49)+' dB';
+const bpm=ms=>{const b=60000/ms;return ms<150?'':' · '+(b<100?b.toFixed(1).replace('.',','):Math.round(b))+' BPM'};
 const time=ms=>ms<1000?ms+' ms':(ms/1000).toFixed(1).replace('.',',')+' s';
 const step=ms=>{let i=FADES.findIndex(f=>f>=ms);return i<0?FADES.length-1:i};
 
@@ -265,8 +266,8 @@ let fx=null,fxBusy=0;const fxWait={};
 const KINDS=[['Hall',0,0],['Room',1,0],['TIMELAG',1,1],['Spring',2,0],['SCIA',2,1],['Delay',3,0],['Echo',4,0]];
 const oursNow=()=>st&&(st.kind===1||st.kind===2)&&st.ours>>(st.kind-1)&1?st.kind-1:-1;
 const pc=v=>v+' %',sw=(a,b)=>v=>v?b:a;
-const FX=[{name:'TIMELAG',near:'Room',what:'eco a nastro lungo',p:[['Tempo',20,3400,10,v=>time(v)],['Ripetizioni',0,100,1,pc],['Tono',0,100,1,pc],['Usura',0,100,1,pc],['Saturazione',0,100,1,pc],['Stereo',0,1,1,sw('dritto','ping-pong')],['Larghezza',0,50,1,pc],['Hold',0,1,1,sw('libero','bloccato')]]},
-  {name:'SCIA',near:'Spring',what:'delay che entra nel riverbero',p:[['Tempo',20,2000,5,v=>time(v)],['Ripetizioni',0,100,1,pc],['Tono eco',0,100,1,pc],['Decadimento',0,100,1,pc],['Smorzamento',0,100,1,pc],['Dimensione',50,150,1,pc],['Modulazione',0,100,1,pc],['Da eco a riverbero',0,100,1,pc]]}];
+const FX=[{name:'TIMELAG',near:'Room',what:'eco a nastro lungo',p:[['Tempo',20,3400,10,v=>v+' ms'+bpm(v)],['Ripetizioni',0,100,1,pc],['Tono',0,100,1,pc],['Usura',0,100,1,pc],['Saturazione',0,100,1,pc],['Stereo',0,1,1,sw('dritto','ping-pong')],['Larghezza',0,50,1,pc],['Hold',0,1,1,sw('libero','bloccato')]]},
+  {name:'SCIA',near:'Spring',what:'delay che entra nel riverbero',p:[['Tempo',20,2000,5,v=>v+' ms'+bpm(v)],['Ripetizioni',0,100,1,pc],['Tono eco',0,100,1,pc],['Decadimento',0,100,1,pc],['Smorzamento',0,100,1,pc],['Dimensione',50,150,1,pc],['Modulazione',0,100,1,pc],['Da eco a riverbero',0,100,1,pc]]}];
 for(const [name,kind,ours] of KINDS){const b=document.createElement('button');b.textContent=name;b.dataset.v=kind+'-'+ours;b.onclick=()=>send(EFX,1,kind,ours);$('kinds').append(b)}
 const panels=FX.map((f,s)=>{
   const el=document.createElement('div');el.className='pad';

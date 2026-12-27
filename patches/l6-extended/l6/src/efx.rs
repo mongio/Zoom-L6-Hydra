@@ -6,8 +6,8 @@
 //! Spring are ours or the stock ones, set right before each choice. The effects
 //! work in the same memory as the stock ones, one at a time as ever.
 //!
-//! SEL goes Hall, Room, TIMELAG, Spring, SCIA, Delay, Echo: the light of Room or
-//! Spring blinks while ours runs. A slot can also be kept to one of its two.
+//! SEL goes Hall, Room, TIMELAG, Spring, SCIA, Delay, Echo: with ours the light of
+//! Room or Spring goes out for a moment on every beat, together with TAP. A slot can also be kept to one of its two.
 
 use core::sync::atomic::{AtomicU32, Ordering::*};
 
@@ -45,6 +45,9 @@ const RANGES: [[[u16; 3]; PARAMETERS]; SLOTS] = [
 ];
 const TIME: usize = 0;
 const HOLD: usize = 7;
+/// ms.
+const SHORTEST_BEAT: u32 = 240;
+const BEAT_LIGHT: u32 = 80;
 
 /// A row of the firmware's table: the block, two starts (before the memory is
 /// cleared and after), the setters of the two stock parameters, their most.
@@ -84,7 +87,10 @@ pub struct Efx {
     /// Scene + 1 to be remembered.
     remember: AtomicU32,
     pub scenes: [Kept; SCENES],
+    /// What the lights show: 0, or 2 * (type + 1), + 1 on the beat.
     blinking: AtomicU32,
+    /// When a beat fell: the last tap.
+    beat: AtomicU32,
 }
 
 macro_rules! efx {
@@ -262,6 +268,7 @@ pub unsafe fn extended_tap() {
     let Some(st) = state() else { return hook_continue() };
     let Some(slot) = slot_of(kind()).filter(|slot| st.efx.is_ours(*slot)) else { return hook_continue() };
     unsafe {
+        st.efx.beat.store(now(), Relaxed);
         // As the stock code does for Delay and Echo.
         if efx_tap_first.read() != 0 {
             efx_tap_first.write(0);
@@ -314,16 +321,32 @@ pub fn step() -> bool {
     let e = efx!(false);
     let kind = kind();
     match slot_of(kind).filter(|slot| e.is_ours(*slot)) {
-        Some(_) => {
-            // 0.3 s on, 0.3 s off.
-            let phase = 2 + now() / 300 % 2;
-            if e.blinking.swap(phase, Relaxed) != phase {
-                light(kind, phase == 2);
+        Some(slot) => {
+            // On the beat TAP lights up and the effect's own light goes out: two
+            // lights, one time. A time too short to see beats every so many.
+            let mut beat = e.value(slot, TIME).max(1);
+            while beat < SHORTEST_BEAT {
+                beat *= 2;
+            }
+            let before = e.blinking.load(Relaxed);
+            if before & !1 != 2 * (kind + 1) {
+                e.beat.store(now(), Relaxed);
+            }
+            let on_beat = now().wrapping_sub(e.beat.load(Relaxed)) % beat < BEAT_LIGHT;
+            let phase = 2 * (kind + 1) + u32::from(on_beat);
+            if before != phase {
+                e.blinking.store(phase, Relaxed);
+                light(kind, !on_beat);
+                tap_light(on_beat);
             }
         }
         None => {
             if e.blinking.swap(0, Relaxed) != 0 {
                 light(kind, true);
+                // Delay and Echo have already taken TAP's light for theirs.
+                if kind < 3 {
+                    tap_light(false);
+                }
             }
         }
     }
@@ -336,6 +359,10 @@ pub fn step() -> bool {
         }
     }
     true
+}
+
+fn tap_light(on: bool) {
+    unsafe { panel_light(0, 5, 0, if on { 0x10 } else { 0 }) };
 }
 
 fn light(shown: u32, on: bool) {

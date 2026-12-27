@@ -1,11 +1,15 @@
-L6 EXTENDED 0.3 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
+L6 EXTENDED 0.4 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
 27/12/2026 - base Zoom 1.20 - versione di prova
 
 Provato solo in un emulatore: questa è la prima prova su una L6 vera. Non è un
 prodotto Zoom: lo installi a tuo rischio. Non farlo a ridosso di una serata.
 
 
-NOVITÀ DELLA 0.3 (sostituisce 0.1 e 0.2: usa l'editor di questo pacchetto)
+NOVITÀ DELLA 0.4
+- Con TIMELAG e SCIA la spia dell'effetto segna il tempo insieme a TAP.
+- L'editor mostra anche i BPM.
+
+DALLA 0.3 (usa l'editor di questo pacchetto)
 - Due effetti in più, TIMELAG e SCIA, senza togliere quelli di Zoom.
 
 DALLA 0.2
@@ -71,7 +75,8 @@ PAD PER SCENA
 
 EFFETTI
 - SEL gira così: Hall, Room, TIMELAG, Spring, SCIA, Delay, Echo. Con TIMELAG
-  lampeggia la spia di Room, con SCIA quella di Spring.
+  resta accesa la spia di Room, con SCIA quella di Spring, e si spegne un
+  attimo a ogni battuta insieme al lampo di TAP.
 - TAP dà il tempo di TIMELAG e SCIA.
 - Nell'editor si regolano i parametri e si sceglie se SEL passa da tutti e due
   o solo da uno.
@@ -104,7 +109,8 @@ COSA PROVARE E DIRE A MARIO
  9. File Transfer Mode di ZOOM L6 Editor: entra, copia un file in COMUNE, esci:
     l'editor lo vede?
 10. TIMELAG e SCIA: scatti o rumori? Passando con SEL mentre suoni?
-11. Converti un WAV a 44,1 kHz, nei due modi: suona giusto? Quanto ci mette?
+11. Il lampeggio a tempo di TAP e della spia: si legge o dà fastidio?
+12. Converti un WAV a 44,1 kHz, nei due modi: suona giusto? Quanto ci mette?
 
 
 Autore: Mario (mongio), licenza GPL-3.0-or-later.
