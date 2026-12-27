@@ -1,7 +1,7 @@
 [package]
 author = "mongio"
 category = "system"
-description = "Sound pads that follow the three scenes, with fades, pause and EFX send, and a stereo AUX with its own pan, samples shared by the four pads from SOUND_PAD/COMUNE, set from the L6 Extended web editor."
+description = "Sound pads that follow the three scenes, with fades, pause and EFX send, two more effects (TIMELAG, SCIA) and a stereo AUX with its own pan, samples shared by the four pads from SOUND_PAD/COMUNE, set from the L6 Extended web editor."
 emulator_gui = false
 emulator_order = 90
 emulator_sd_models = []
@@ -16,7 +16,7 @@ requires = []
 sd_card_models = []
 summary = "Pads per scene and stereo AUX for the L6."
 title = "L6 Extended"
-version = "0.2.0"
+version = "0.3.0"
 visible = false
 wasm_models = []
 website_order = 90

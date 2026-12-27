@@ -108,3 +108,6 @@ def filemsg(b):
 def conv(b):
     b=b[2:]; return (b[0],)+((b[1],unpack(b[2:]).decode('utf-16le')) if len(b)>1 else ())
 def cv(r,dir,opt,name,ms=20000): return r.midi(0x18,dir,opt,packed=name.encode('utf-16le'),ms=ms)
+def efx(b):
+    b=b[2:]; v=[b[i]|b[i+1]<<7 for i in range(4,36,2)]
+    return dict(tipo=b[0],nostri=b[1],modi=list(b[2:4]),TL=v[:8],SC=v[8:])

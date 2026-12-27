@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L6 Extended 0.2 – Editor</title>
+<title>L6 Extended 0.3 – Editor</title>
 <!-- L6 Extended, editor per la Zoom L6. Autore: Mario (mongio), GPL-3.0-or-later. Non affiliato a ZOOM. -->
 <style>
 :root{--bg:#15171a;--panel:#1f2226;--panel2:#272b30;--line:#3a4048;--text:#e6e8eb;--dim:#a3aab3;--acc:#f0a030;--acc2:#4fb3d9;--ok:#5ec27a;--bad:#ee6a60}
@@ -44,6 +44,7 @@ input[type=range]{accent-color:var(--acc);width:100%;height:28px;margin:0}
 .ch{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;min-width:0}
 .ch b{display:block;margin-bottom:6px}.ch.mute{border-color:var(--bad)}
 .ch div{display:flex;justify-content:space-between;color:var(--dim)}.ch div span:last-child{color:var(--text);font-variant-numeric:tabular-nums}
+.fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.fx .pad.play{border-color:var(--acc)}.fx .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.fx .top span small{font-weight:400;color:var(--dim)}
 .opts{display:grid;gap:12px}
 .opt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .opt div:first-child{max-width:60ch}.opt small{display:block;color:var(--dim);font-size:14px}
@@ -52,6 +53,7 @@ pre{background:#0b0c0e;border:1px solid var(--line);border-radius:8px;padding:10
 .ports{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0}
 body.off .live{opacity:.5}
 @media(max-width:900px){.pads{grid-template-columns:repeat(2,minmax(0,1fr))}.chans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.fx{grid-template-columns:1fr}}
 @media(max-width:520px){.pads{grid-template-columns:1fr}.chans{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}}
 </style>
 </head>
@@ -78,6 +80,12 @@ body.off .live{opacity:.5}
     <span style="flex:1"></span>
     <label>Copia questi pad in <select id="copyTo"><option value="">scegli…</option><option value="0">Scena A</option><option value="1">Scena B</option><option value="2">Scena C</option></select></label>
   </div>
+</section>
+<section class="live">
+  <h2>Effetto interno</h2>
+  <p>TIMELAG sta accanto a Room e SCIA accanto a Spring. Sul mixer si scelgono con SEL, come gli altri: la spia di Room o di Spring lampeggia quando suona il nuovo. Con TIMELAG e SCIA il tasto TAP dà il tempo. Per tenere effetto e valori in una scena, tieni premuto il suo tasto sul mixer.</p>
+  <div class="bar"><div class="seg" id="kinds" role="group" aria-label="Effetto"></div></div>
+  <div class="fx" id="fx"></div>
 </section>
 <section>
   <h2>Prepara i campioni</h2>
@@ -112,7 +120,7 @@ body.off .live{opacity:.5}
 'use strict';
 const $=id=>document.getElementById(id);
 const OPEN=[0xf0,0x52,0,0,0x4d];
-const HELLO=0,STATUS=0x10,OPTION=0x11,READ=0x12,WRITE=0x13,FILES=0x14,PLAY=0x15,ALONE=0x16,AUX=0x17,CONVERT=0x18;
+const HELLO=0,STATUS=0x10,OPTION=0x11,READ=0x12,WRITE=0x13,FILES=0x14,PLAY=0x15,ALONE=0x16,AUX=0x17,CONVERT=0x18,EFX=0x19;
 const DIRS=['PAD1','PAD2','PAD3','PAD4','COMUNE'],ANYWHERE=127,TO_CONVERT=6;
 const FADES=[0,20,50,100,200,300,500,750,1000,1500,2000,2500,3000,4000,5000];
 const MODES=['One-shot','Loop','Hold','Pausa'];
@@ -155,6 +163,8 @@ function poll(){
   if(!input||!output)return;
   if(converting){if(Date.now()-converting.from>converting.max){const c=converting;converting=null;alive=Date.now();notes[c.k]={text:'La conversione non è finita in tempo: spegni e riaccendi il mixer.',bad:true};draw()}return}
   if(alive&&Date.now()-alive>3000){off('La L6 non risponde più. È accesa e collegata?');return}
+  // Con TAP il tempo cambia sul mixer.
+  if(alive&&st&&oursNow()>=0&&(poll.fx=(poll.fx||0)+1)%3===0&&Date.now()-fxBusy>900)send(EFX);
   alive?send(STATUS):poll.n=(poll.n||0)+1;
   if(!alive&&poll.n%4===0){send(HELLO);if(poll.n>=8)say('La porta c\u2019è, ma la L6 non risponde: ha il firmware L6 Extended?','bad')}
 }
@@ -166,11 +176,12 @@ function got(m){
   if(c!==STATUS)log('←',m);
   if(c===HELLO){
     if(b[1]!==0x0b)return off('Questo editor è per la L6, non per la L6max.');
-    if(b[0]!==2)return off(`Sul mixer c\u2019è L6 Extended ${b[2]}.${b[3]}: questo editor vuole la 0.2.`);
-    document.body.classList.remove('off');say(`Collegata, L6 Extended ${b[2]}.${b[3]}`,'ok');poll.n=0;reload();send(STATUS);
+    if(b[0]!==3)return off(`Sul mixer c\u2019è L6 Extended ${b[2]}.${b[3]}: questo editor vuole la 0.3.`);
+    document.body.classList.remove('off');say(`Collegata, L6 Extended ${b[2]}.${b[3]}`,'ok');poll.n=0;reload();send(EFX);send(STATUS);
   }else if(c===STATUS){
     const was=st;
-    st={stereo:b[0],on:b[1],change:b[2],alone:b[3],scene:b[4],saved:b[5],card:b[6]&1,rec:b[6]>>1&1,missing:b[7],pads:b.slice(8,12),alones:b.slice(12,15),aux:[...Array(6).keys()].map(i=>b.slice(15+3*i,18+3*i))};
+    st={stereo:b[0],on:b[1],change:b[2],alone:b[3],scene:b[4],saved:b[5],card:b[6]&1,rec:b[6]>>1&1,missing:b[7],pads:b.slice(8,12),alones:b.slice(12,15),aux:[...Array(6).keys()].map(i=>b.slice(15+3*i,18+3*i)),kind:b[33],ours:b[34]};
+    if(!was||was.kind!==st.kind||was.ours!==st.ours||was.scene!==st.scene)send(EFX);
     if(st.card&&!wasCard)reload();
     wasCard=!!st.card;
     if(was&&was.scene!==st.scene){for(let p=0;p<4;p++)send(READ,3,p);setTimeout(()=>{for(let p=0;p<4;p++)for(const s of new Set([3,scene]))send(READ,s,p)},900)}
@@ -189,6 +200,8 @@ function got(m){
     if(n===0)partial=[];
     if(n<count){partial[n]=b.length>4?{dir:b[4],name:letters(unpack(b.slice(5)))}:null;if(n+1<count){if(n%4===3)send(FILES,...wide(n+1));return}}
     files=partial.filter(Boolean);draw();
+  }else if(c===EFX){
+    fx={modes:b.slice(2,4),values:[0,1].map(s=>[...Array(8).keys()].map(i=>b[4+16*s+2*i]|b[5+16*s+2*i]<<7))};if(st){st.kind=b[0];st.ours=b[1]}draw();
   }else if(c===CONVERT&&converting){
     const t=converting;converting=null;
     if(b[0]!==0){notes[t.k]={text:b[0]===1||b[0]===3||b[0]===4?WHY[b[0]]:'Conversione non riuscita: c\u2019è posto sulla scheda?',bad:true};draw();return}
@@ -247,6 +260,32 @@ for(let p=0;p<4;p++){
 const chans=['1','2','3','4','5','6'].map((n,i)=>{const el=document.createElement('div');el.className='ch';el.innerHTML=`<b>${n}</b><div><span></span><span></span></div><input class="a" type="range" min="0" max="127" aria-label="Canale ${n}, primo valore AUX"><div><span></span><span></span></div><input class="b" type="range" min="0" max="127" aria-label="Canale ${n}, secondo valore AUX">`;$('chans').append(el);
   const c={el,t:el.querySelectorAll('span'),a:el.querySelector('.a'),b:el.querySelector('.b'),busy:0};
   c.a.oninput=()=>{c.busy=Date.now();send(AUX,i,0,+c.a.value);draw()};c.b.oninput=()=>{c.busy=Date.now();send(AUX,i,1,+c.b.value);draw()};return c});
+// ---------------------------------------------------------------- effetti
+let fx=null,fxBusy=0;const fxWait={};
+const KINDS=[['Hall',0,0],['Room',1,0],['TIMELAG',1,1],['Spring',2,0],['SCIA',2,1],['Delay',3,0],['Echo',4,0]];
+const oursNow=()=>st&&(st.kind===1||st.kind===2)&&st.ours>>(st.kind-1)&1?st.kind-1:-1;
+const pc=v=>v+' %',sw=(a,b)=>v=>v?b:a;
+const FX=[{name:'TIMELAG',near:'Room',what:'eco a nastro lungo',p:[['Tempo',20,3400,10,v=>time(v)],['Ripetizioni',0,100,1,pc],['Tono',0,100,1,pc],['Usura',0,100,1,pc],['Saturazione',0,100,1,pc],['Stereo',0,1,1,sw('dritto','ping-pong')],['Larghezza',0,50,1,pc],['Hold',0,1,1,sw('libero','bloccato')]]},
+  {name:'SCIA',near:'Spring',what:'delay che entra nel riverbero',p:[['Tempo',20,2000,5,v=>time(v)],['Ripetizioni',0,100,1,pc],['Tono eco',0,100,1,pc],['Decadimento',0,100,1,pc],['Smorzamento',0,100,1,pc],['Dimensione',50,150,1,pc],['Modulazione',0,100,1,pc],['Da eco a riverbero',0,100,1,pc]]}];
+for(const [name,kind,ours] of KINDS){const b=document.createElement('button');b.textContent=name;b.dataset.v=kind+'-'+ours;b.onclick=()=>send(EFX,1,kind,ours);$('kinds').append(b)}
+const panels=FX.map((f,s)=>{
+  const el=document.createElement('div');el.className='pad';
+  el.innerHTML=`<div class="top"><span>${f.name} <small>${f.what}</small></span></div>
+  <label>SEL, arrivato a ${f.near}<span></span><select><option value="0">passa da ${f.near} e poi da ${f.name}</option><option value="1">solo ${f.near}</option><option value="2">solo ${f.name}</option></select></label>
+  <div class="grid">${f.p.map(([n,a,b,step])=>`<label>${n}<output></output><input type="range" min="${a}" max="${b}" step="${step}"></label>`).join('')}</div>`;
+  $('fx').append(el);const mode=el.querySelector('select'),inputs=[...el.querySelectorAll('input')];
+  mode.onchange=()=>send(EFX,0,s,+mode.value);
+  inputs.forEach((input,i)=>input.oninput=()=>{fxBusy=Date.now();if(fx)fx.values[s][i]=+input.value;const k=s+'-'+i;fxWait[k]||=setTimeout(()=>{delete fxWait[k];send(EFX,2,s,i,...wide(+input.value))},60);draw()});
+  return{el,mode,inputs,outs:[...el.querySelectorAll('output')]};
+});
+function drawFx(live){
+  const now=live?st.kind+'-'+(oursNow()>=0?1:0):'';
+  for(const b of $('kinds').children){const on=b.dataset.v===now;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!live}
+  panels.forEach((c,s)=>{
+    const on=live&&fx;c.el.classList.toggle('play',!!on&&oursNow()===s);c.mode.disabled=!on;if(on)set(c.mode,'value',String(fx.modes[s]));
+    c.inputs.forEach((input,i)=>{input.disabled=!on;if(!on)return;const v=fx.values[s][i];if(document.activeElement!==input||Date.now()-fxBusy>900)set(input,'value',String(v));set(c.outs[i],'textContent',FX[s].p[i][4](v))});
+  });
+}
 const side=v=>v===63||v===64?'centro':v<63?'S '+Math.round((63-v)/63*100)+'%':'D '+Math.round((v-64)/63*100)+'%';
 function set(el,prop,value){if(el[prop]!==value)el[prop]=value}
 const same=(a,b)=>a.toLowerCase()===b.toLowerCase();
@@ -296,6 +335,7 @@ function draw(){
   if(box.dataset.n!==String(want.length)){box.dataset.n=want.length;box.replaceChildren(...want.map(([t,v])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>send(ALONE,scene,v);return b}))}
   const seg=(id,v)=>{for(const b of $(id).children){const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!live||st.rec&&id==='aux'}};
   seg('alone',alone);seg('aux',live?st.stereo:-1);seg('follow',live?st.on:-1);seg('change',live?st.change:-1);
+  drawFx(live);
   $('copyTo').disabled=!free;for(const o of $('copyTo').options)o.disabled=o.value===String(scene);
   chans.forEach((c,i)=>{
     const [a,b,m]=live?st.aux[i]:[0,0,0],hot=Date.now()-c.busy<900,ster=live&&st.stereo;

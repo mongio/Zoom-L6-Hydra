@@ -112,6 +112,20 @@ firmware_functions! {
     /// Output stage of the audio code (0x202263e8 once copied): sums done,
     /// output gains and limiters still to come.
     pub unsafe fn dsp_output_stage() at 0x800b_0ff0;
+    /// Effects: the type in force (0 Hall ... 4 Echo) and its two parameters;
+    /// a choice (0: the next, 1: by number); the choice carried out; lights.
+    pub unsafe fn mixer_efx_type(bus: u32) -> u32, at 0x8000_6148;
+    pub unsafe fn efx_parameter(kind: u32, index: u32, scene: u32) -> u32, at 0x8000_6128;
+    pub unsafe fn efx_choose(number: u32, kind: u32) at 0x8003_f758;
+    pub unsafe fn efx_apply(bus: u32, kind: u32, first: u32, second: u32, refresh: u32) at 0x8000_2388;
+    pub unsafe fn panel_efx_light(kind: u32, on: u32) at 0x8000_76f8;
+    /// TAP: a tap; the first one's start; ms between taps (0 = none yet); the
+    /// timer that forgets them.
+    pub unsafe fn efx_tap() at 0x8004_03d0;
+    pub unsafe fn efx_tap_begin() at 0x8004_04d8;
+    pub unsafe fn efx_tap_interval(ms: *mut u16) -> u32, at 0x8003_d208;
+    pub unsafe fn efx_tap_timer(number: u32, call: u32, ms: u32) at 0x8004_1838;
+    pub unsafe fn memory_set(to: *mut u8, value: u32, bytes: usize) at 0x8000_178e;
     pub unsafe fn task_delay(ticks: u32) at 0x8007_8d46;
 }
 
@@ -120,6 +134,7 @@ firmware_symbols! {
 }
 
 firmware_variables! {
+    pub mut efx_tap_first: u8, at 0x800e_2f18;
     /// Selected view of the encoders (thade).
     pub panel_view: u8, at 0x8033_00d8;
     pub sound_pad1_state: u32, at 0x2001_5e4c;
@@ -164,6 +179,8 @@ HOOKS = {
     "editor_message": (0x800305c8, 4, "Linear"),
     "audio_block": (0x80010a48, 4, "Linear"),
     "effect_stream_step": (0x80051158, 4, "Linear"),
+    "efx_choose": (0x8003f758, 4, "Linear"),
+    "efx_tap": (0x800403d0, 4, "Linear"),
     "dsp_output_stage": (0x800b0ff0, 10, "AbsoluteLinear(crate::firmware::dsp_output_stage_runtime::ADDRESS)"),
 }
 

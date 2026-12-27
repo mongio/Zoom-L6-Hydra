@@ -1,0 +1,34 @@
+diff --git a/tools/patch-compile/src/lib.rs b/tools/patch-compile/src/lib.rs
+index 573514e..772bf65 100644
+--- a/tools/patch-compile/src/lib.rs
++++ b/tools/patch-compile/src/lib.rs
+@@ -1306,6 +1306,11 @@ fn compile_payload_pass(
+     // Rustup selects toolchains from the current directory, and that directory
+     // does not contain this workspace's rust-toolchain.toml.
+     let rustc = rustc_executable().ok_or("could not locate the active rustc executable")?;
++    // L6 Extended: a patch that renders sound asks for its own optimization level
++    // (and the mixer's processor) in this file.
++    let speed = fs::read_to_string(root.join("linker/opt-level"))
++        .ok()
++        .map(|level| level.trim().to_owned());
+     let mut command = Command::new(&rustc);
+     command
+         .current_dir(source)
+@@ -1322,7 +1327,7 @@ fn compile_payload_pass(
+             "--edition=2024",
+             "--target=thumbv7em-none-eabihf",
+             "-C",
+-            "opt-level=z",
++            &format!("opt-level={}", speed.as_deref().unwrap_or("z")),
+             "-C",
+         ])
+         .arg(format!(
+@@ -1343,7 +1348,7 @@ fn compile_payload_pass(
+         ))
+         .arg("-o")
+         .arg(&elf);
+-    if effect_fpu {
++    if effect_fpu || speed.is_some() {
+         command.args(["-C", "target-cpu=cortex-m7"]);
+     }
+     for symbol in libc_symbols {

@@ -5,6 +5,7 @@
 //!   one at a time and EFX send (from the L6max Extended).
 //! - aux.rs: AUX 1/2 as one stereo send with its own pan (the L6max Extended
 //!   way); AUX 1 + AUX 2 held 1.5 s also switches it, as in thade's firmware.
+//! - efx.rs: TIMELAG next to Room, SCIA next to Spring.
 //! - link.rs, wire.rs: the editor's messages.
 //!
 //! The L6 runs its image from read-only memory: all state is one block of the
@@ -19,6 +20,8 @@ use crate::rust::prelude::*;
 
 #[path = "aux.rs"]
 mod aux_stereo;
+#[path = "efx.rs"]
+mod efx;
 #[path = "files.rs"]
 mod files;
 #[path = "link.rs"]
@@ -31,7 +34,7 @@ mod table;
 mod wire;
 
 /// Shown by the editor.
-pub const RELEASE: [u32; 2] = [0, 2];
+pub const RELEASE: [u32; 2] = [0, 3];
 
 pub const CONFIG: usize = 0x8032_ddc8;
 
@@ -39,6 +42,7 @@ pub const CONFIG: usize = 0x8032_ddc8;
 pub struct State {
     pub pads: pads::Pads,
     pub aux: aux_stereo::Aux,
+    pub efx: efx::Efx,
     pub files: files::Files,
     pub queue: wire::Queue,
     pub table: core::cell::UnsafeCell<table::Table>,
@@ -95,6 +99,7 @@ unsafe extern "C" fn task(_: *mut u8) {
         }
     };
     let mut card_was = false;
+    let mut first = true;
     let mut looked_at = 0;
     loop {
         unsafe { task_delay(10) };
@@ -105,6 +110,7 @@ unsafe extern "C" fn task(_: *mut u8) {
                 continue;
             }
             pads::load_settings();
+            efx::begin();
             st.ready.store(1, Release);
         }
         if time.wrapping_sub(looked_at) >= 200 {
@@ -113,16 +119,23 @@ unsafe extern "C" fn task(_: *mut u8) {
             if card_now && !card_was {
                 // Started, or back from the computer: the table may be new.
                 unsafe { table::load() };
+                if core::mem::take(&mut first) {
+                    unsafe { efx::restore(table::effects_of_now()) };
+                }
             }
             card_was = card_now;
             if card_now && !recording() {
                 unsafe {
                     files::step(st);
+                    table::step();
                     table::store_if_changed();
                 }
             }
         }
         aux_stereo::step();
+        if efx::step() {
+            table::changed();
+        }
         unsafe {
             pads::step();
             link::step();

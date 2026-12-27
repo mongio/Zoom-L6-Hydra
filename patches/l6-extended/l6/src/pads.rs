@@ -12,7 +12,7 @@
 
 use core::sync::atomic::{AtomicU32, Ordering::*};
 
-use super::{CONFIG, card, now, recording, state, table};
+use super::{CONFIG, card, efx, now, recording, state, table};
 use crate::rust::prelude::*;
 
 pub const PADS: usize = 4;
@@ -522,7 +522,9 @@ pub unsafe fn extended_event(pad: u32, arg: u32, event: u32) {
 
 #[function_entry_hook(scene_recall)]
 pub unsafe fn extended_recall(index: u32) -> i32 {
+    efx::before_recall(index as usize);
     let action = hook_continue(index);
+    unsafe { efx::after_recall() };
     let result = match &action {
         crate::rust::EntryHookAction::Continue(v) | crate::rust::EntryHookAction::Done(v) => *v,
     };
@@ -539,6 +541,7 @@ pub unsafe fn extended_recall(index: u32) -> i32 {
 pub unsafe fn extended_save(index: u32) {
     let action = hook_continue(index);
     if let (true, Some(st)) = ((index as usize) < SCENES, state()) {
+        efx::scene_saved(index);
         let p = &st.pads;
         let before = p.scene.swap(index + 1, AcqRel);
         if p.enabled() {

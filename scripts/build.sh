@@ -9,7 +9,8 @@ SHA=0517813eca54f29f6bb70d2010d9b34642c16613bea3e7c8c9e6d73bf1c5ba60
 [ "$( (sha256sum "$BIN" 2>/dev/null || shasum -a 256 "$BIN") | cut -d' ' -f1)" = "$SHA" ] || { echo "Serve il L6.BIN 1.20 originale" >&2; exit 1; }
 [ -d "$TOOLKIT/.git" ] || git clone -q https://github.com/derekstavis/zoom-l6-hacks "$TOOLKIT"
 git -C "$TOOLKIT" fetch -q origin "$COMMIT" 2>/dev/null || true
-git -C "$TOOLKIT" checkout -q -f "$COMMIT"
+git -C "$TOOLKIT" checkout -q -f "$COMMIT"; git -C "$TOOLKIT" clean -fdq patches
+git -C "$TOOLKIT" apply "$HERE/scripts/toolkit.patch"
 rm -rf "$TOOLKIT/patches/l6-extended"; cp -R "$HERE/patches/l6-extended" "$TOOLKIT/patches/"
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); W=$(mktemp -d); BIN=$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")
 cd "$TOOLKIT"

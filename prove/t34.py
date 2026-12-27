@@ -1,0 +1,17 @@
+from emu import *
+r=R(); r.wait(9000); r.usb(); r.wait(300); q=[]
+def e(t): q.append((t,r.midi(0x19),efx))
+def p(slot,i,v): r.midi(0x19,2,slot,i,v&127,v>>7,ms=60)
+r.midi(0x19,1,1,1); r.wait(900); p(0,0,500); p(0,1,80); p(0,7,1); p(0,6,99); e('TIMELAG 500 80 hold, larghezza max 50')
+r.press('scene-a',1500); r.wait(500)
+r.midi(0x19,1,2,1); r.wait(900); p(1,0,250); p(1,7,100); p(0,7,0); p(0,0,900); r.press('scene-b',1500); r.wait(500); e('B = SCIA 250, TL 900')
+r.midi(0x19,1,2,0); r.wait(900); r.press('scene-c',1500); r.wait(500); e('C = Spring')
+r.press('scene-a'); r.wait(1500); e('A'); r.press('scene-b'); r.wait(1500); e('B'); r.press('scene-c'); r.wait(1500); e('C (stesso tipo, Spring originale)'); c1=r.mem(0x8042a198,4)
+r.press('scene-b'); r.wait(1500); e('B'); c2=r.mem(0x8042a198,4)
+for _ in range(5): r.press('tap',60); r.wait(340)
+r.wait(300); e('TAP 400 ms')
+r.midi(0x19,0,1,1); r.wait(900); e('Spring solo originale'); r.midi(0x19,0,0,2); r.wait(300)
+for i in range(3): r.press('efx-type',120); r.wait(1000); e(f'SEL {i+1}')
+for i in range(2): r.press('efx-type',120); r.wait(1000)
+e('SEL 5 (Room=solo TIMELAG)'); r.wait(2500)
+d=r.run('t34','tests/emulator/fixtures/cards/l6y.toml',wall=3000); print(d['error']); pr(d,q); print([bytes(get(d,c)['bytes'])[::-1].hex() for c in (c1,c2)])

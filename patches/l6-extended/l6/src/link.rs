@@ -7,11 +7,11 @@ use super::pads::{PADS, SCENES, keep_settings};
 use super::files::{self, ANYWHERE};
 use super::table::{self, FILE, KEEP, KEEP16, LEAVE, NAME, NONE, Slot};
 use super::wire::{LONGEST, OURS, Out, unpacked};
-use super::{RELEASE, aux_stereo, card, recording, state};
+use super::{RELEASE, aux_stereo, card, efx, recording, state};
 use crate::rust::prelude::*;
 use core::sync::atomic::Ordering::*;
 
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 /// The Editor port.
 const CABLE: u32 = 2;
 
@@ -33,6 +33,10 @@ const AUX: u8 = 0x17;
 
 /// Folder, 1 a 48 kHz copy / 2 in its place, name: the stock conversion.
 const CONVERT: u8 = 0x18;
+
+/// The effects: with nothing after, how they are; 0, slot, mode; 1, type, ours;
+/// 2, slot, parameter, value (14 bits).
+const EFX: u8 = 0x19;
 
 const NOW: usize = SCENES;
 const NO_MATTER: u32 = 0x7f;
@@ -242,6 +246,21 @@ unsafe fn status() {
             out = out.plain(value);
         }
     }
+    send(out.plain(efx::kind()).plain(efx::ours()));
+}
+
+fn send_effects() {
+    let Some(st) = state() else { return };
+    let e = &st.efx;
+    let mut out = Out::new(EFX).plain(efx::kind()).plain(efx::ours());
+    for mode in &e.modes {
+        out = out.plain(mode.load(Relaxed));
+    }
+    for slot in 0..efx::SLOTS {
+        for index in 0..efx::PARAMETERS {
+            out = out.wide(e.value(slot, index));
+        }
+    }
     send(out);
 }
 
@@ -303,6 +322,21 @@ unsafe fn answer(message: &[u8]) {
             }
         }
         CONVERT => unsafe { convert(rest) },
+        EFX => {
+            match rest {
+                [0, slot, mode] => {
+                    unsafe { efx::set_mode(usize::from(*slot), u32::from(*mode)) };
+                    table::changed();
+                }
+                [1, kind, ours] => unsafe { efx::choose(u32::from(*kind), *ours != 0) },
+                [2, slot, index, low, high] => {
+                    st.efx.set_value(usize::from(*slot), usize::from(*index), u32::from(*low) | u32::from(*high) << 7);
+                    table::changed();
+                }
+                _ => {}
+            }
+            send_effects();
+        }
         PLAY => {
             let pad = number(0);
             if (pad as usize) < PADS && !recording() {

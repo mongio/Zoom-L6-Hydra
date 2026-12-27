@@ -7,7 +7,7 @@
 
 use super::pads::{CHANGE_FADE, CHANGE_RESTART, MAX_FADE_MS, PADS, SCENES, apply_level, keep_settings, save_stock_settings, wait_assignments};
 use super::files::{self, ANYWHERE, COMMON};
-use super::{card, recording, state};
+use super::{card, efx, now, recording, state};
 use crate::rust::prelude::*;
 use core::sync::atomic::Ordering::*;
 
@@ -22,7 +22,7 @@ pub const LEAVE: u8 = 0;
 pub const NONE: u8 = 1;
 pub const FILE: u8 = 2;
 
-const HEADER: &[u8] = b"# L6 Extended - pad per scena. A1..C4 = scena A-C, pad 1-4: cartella/file (COMUNE, PAD1-PAD4). '-' = non cambiare, vuoto = senza campione. L = livello 0-59, M = modo 0 one-shot 1 loop 2 hold 3 pausa, I/O = fade in/out 0-5000 ms, E = mandata EFX 0-100 %. A U=1 = scena A con i pad uno alla volta\r\n";
+const HEADER: &[u8] = b"# L6 Extended - pad per scena. A1..C4 = scena A-C, pad 1-4: cartella/file (COMUNE, PAD1-PAD4). '-' = non cambiare, vuoto = senza campione. L = livello 0-59, M = modo 0 one-shot 1 loop 2 hold 3 pausa, I/O = fade in/out 0-5000 ms, E = mandata EFX 0-100 %. A U=1 = scena A con i pad uno alla volta. T/S = TIMELAG e SCIA, V = quali sono al posto di Room e Spring, M = scelta con SEL; N = adesso\r\n";
 
 pub const fn utf16<const N: usize>(text: &[u8]) -> [u16; N] {
     let mut out = [0u16; N];
@@ -80,11 +80,14 @@ impl Slot {
     }
 }
 
-const FILE_ROOM: usize = 4096;
+const FILE_ROOM: usize = 5120;
 
 pub struct Table {
     slots: [[Slot; PADS]; SCENES],
     pub alone: [u8; SCENES],
+    /// Which effects were ours when the table was last written.
+    now_ours: u32,
+    settling: u32,
     /// Read or filled at least once.
     known: bool,
     changed: bool,
@@ -208,6 +211,100 @@ fn split_folder(value: &[u8]) -> (u8, &[u8]) {
     (folder, name)
 }
 
+/// The numbers of a line, a comma between them; None where there is none.
+fn numbers(text: &[u8]) -> impl Iterator<Item = Option<u32>> + '_ {
+    text.split(|b| *b == b',').map(|digits| {
+        let mut value = None;
+        for b in trim(digits).iter().take(5) {
+            value = Some(value.unwrap_or(0) * 10 + u32::from(b.checked_sub(b'0').filter(|d| *d < 10)?));
+        }
+        value
+    })
+}
+
+fn read_effects(now_ours: &mut u32, scene: u8, key: u8, rest: &[u8]) {
+    let Some(st) = state() else { return };
+    let e = &st.efx;
+    let kept = e.scenes.get(scene.wrapping_sub(b'A') as usize);
+    let pair = || numbers(rest).take(efx::SLOTS).enumerate().fold(0, |bits, (n, v)| bits | u32::from(v == Some(1)) << n);
+    match (key, kept) {
+        (b'V', Some(kept)) => kept.ours.store(1 + pair(), Relaxed),
+        (b'V', None) => *now_ours = pair(),
+        (b'M', _) => {
+            for (mode, value) in e.modes.iter().zip(numbers(rest)) {
+                mode.store(value.unwrap_or(0).min(efx::OURS_ONLY), Relaxed);
+            }
+        }
+        _ => {
+            let slot = usize::from(key == b'S');
+            for (index, value) in numbers(rest).take(efx::PARAMETERS).enumerate() {
+                let Some(value) = value else { continue };
+                match kept {
+                    Some(kept) => {
+                        if let Some(to) = kept.values.get(slot).and_then(|v| v.get(index)) {
+                            to.store(1 + efx::limited(slot, index, value), Relaxed);
+                        }
+                    }
+                    None => e.set_value(slot, index, value),
+                }
+            }
+        }
+    }
+}
+
+fn write_effects(out: &mut Writer) {
+    let Some(st) = state() else { return };
+    let e = &st.efx;
+    let mut line = |scene: u8, key: u8, values: &mut dyn Iterator<Item = u32>| {
+        out.put(&[scene, b' ', key]);
+        for (n, value) in values.enumerate() {
+            out.put(if n == 0 { b"=" } else { b"," });
+            let digits = if value > 999 { 4 } else if value > 99 { 3 } else if value > 9 { 2 } else { 1 };
+            out.number(value, digits, false);
+        }
+        out.put(b"\r\n");
+    };
+    let bits = |ours: u32| (0..efx::SLOTS as u32).map(move |n| ours >> n & 1);
+    line(b'N', b'M', &mut e.modes.iter().map(|m| m.load(Relaxed)));
+    line(b'N', b'V', &mut bits(efx::ours()));
+    for (slot, key) in [b'T', b'S'].into_iter().enumerate() {
+        line(b'N', key, &mut (0..efx::PARAMETERS).map(|n| e.value(slot, n)));
+    }
+    for (scene, kept) in e.scenes.iter().enumerate() {
+        let ours = kept.ours.load(Relaxed);
+        if ours == 0 {
+            continue;
+        }
+        let letter = b'A' + scene as u8;
+        line(letter, b'V', &mut bits(ours - 1));
+        for (values, key) in kept.values.iter().zip([b'T', b'S']) {
+            line(letter, key, &mut values.iter().map(|v| v.load(Relaxed).saturating_sub(1)));
+        }
+    }
+}
+
+pub fn effects_of_now() -> u32 {
+    table().map_or(0, |t| t.now_ours)
+}
+
+/// Written a little after the last change: a slider moves many times.
+pub fn changed() {
+    if let Some(t) = table() {
+        t.settling = now().max(1);
+    }
+}
+
+/// Task: a change that has settled.
+pub fn step() {
+    if let Some(t) = table() {
+        if t.settling != 0 && now().wrapping_sub(t.settling) > 1500 {
+            t.settling = 0;
+            let _ = t.slot(0, 0);
+            t.touch();
+        }
+    }
+}
+
 pub unsafe fn load() {
     let Some(t) = table() else { return };
     if t.changed {
@@ -229,6 +326,9 @@ pub unsafe fn load() {
                 if let Some(alone) = t.alone.get_mut(scene.wrapping_sub(b'A') as usize) {
                     *alone = on - b'0';
                 }
+            }
+            [scene, b' ', key @ (b'T' | b'S' | b'V' | b'M'), b'=', rest @ ..] => {
+                read_effects(&mut t.now_ours, *scene, *key, rest);
             }
             [scene, pad, kind @ (b'=' | b' '), rest @ ..] => {
                 let (scene, pad) = (scene.wrapping_sub(b'A') as usize, pad.wrapping_sub(b'1') as usize);
@@ -306,6 +406,7 @@ pub unsafe fn store_if_changed() -> bool {
         out.number(u32::from(*alone), 1, *alone == KEEP);
         out.put(b"\r\n");
     }
+    write_effects(&mut out);
     let left = out.0.len();
     let Ok(mut file) = (unsafe { File::create(FILE_PATH.as_ptr()) }) else { return false };
     // Always as long as the longest, so an old longer file leaves no tail.

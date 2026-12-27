@@ -1,4 +1,4 @@
-# L6 Extended 0.2: guida rapida
+# L6 Extended 0.3: guida rapida
 
 Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova: finora ha girato solo in un emulatore. Installala con calma, non prima di una serata.
 
@@ -15,7 +15,7 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 
 1. Collega la L6 al computer via USB e chiudi ZOOM L6 Editor.
 2. Apri `l6-editor.html` con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
-3. In alto deve comparire «Collegata, L6 Extended 0.2».
+3. In alto deve comparire «Collegata, L6 Extended 0.3».
 
 ![L'editor con i quattro pad della scena A](img/editor.png)
 
@@ -55,7 +55,17 @@ Altre scelte utili:
 
 Anche senza computer: se tieni premuto il tasto della scena in cui sei, si salvano pure i pad del momento.
 
-## 5. AUX stereo
+## 5. TIMELAG e SCIA
+
+- **TIMELAG** è un eco a nastro lungo, fino a 3,4 secondi, che si accumula. **SCIA** è un delay che entra nel riverbero.
+- Sul mixer premi **SEL**: Hall, Room, *TIMELAG*, Spring, *SCIA*, Delay, Echo. La spia di Room lampeggia con TIMELAG, quella di Spring con SCIA.
+- Alza la mandata EFX dei canali e regola **EFX RTN**, come per gli altri effetti.
+- **TAP** dà il tempo degli echi.
+- Gli altri parametri sono nell'editor, alla voce «Effetto interno». Lì scegli anche se SEL passa da tutti e due o solo da uno.
+- Per tenere effetto e parametri in una scena, tieni premuto il suo tasto sul mixer.
+- **Hold** blocca il nastro di TIMELAG: quello che c'è continua a girare, il suono nuovo non entra. Cambiando effetto si spegne.
+
+## 6. AUX stereo
 
 1. Accendilo dall'editor, oppure tieni premuti **AUX 1** e **AUX 2** per un secondo e mezzo. Le due spie lampeggiano: sei in stereo.
 2. Collega **AUX SEND 1** all'ingresso sinistro del pedale o dell'apparecchio esterno e **AUX SEND 2** al destro.
@@ -64,7 +74,7 @@ Anche senza computer: se tieni premuto il tasto della scena in cui sei, si salva
 
 Una scena salvata in mono e richiamata in stereo usa il vecchio valore di AUX 2 come posizione. Risalvala in stereo.
 
-## 6. Se qualcosa non va
+## 7. Se qualcosa non va
 
 | Cosa vedi | Cosa fare |
 | --- | --- |
@@ -72,6 +82,7 @@ Una scena salvata in mono e richiamata in stereo usa il vecchio valore di AUX 2 
 | «La porta c'è, ma la L6 non risponde» | il mixer ha ancora il firmware Zoom: ripeti l'installazione |
 | «Il file non è sulla scheda» | il campione è stato tolto o rinominato |
 | I pad non si modificano | il mixer sta registrando, oppure la microSD è in uso dal computer |
+| ZOOM L6 Editor mostra Room o Spring | è TIMELAG o SCIA: quell'editor non li conosce |
 | Il mixer resta spento e buio | metti il `L6.BIN` originale sulla scheda con il lettore, stacca i cavi USB e togli le batterie, ricollega l'alimentazione e reinstalla |
 
 Quando segnali un problema, apri «Porte MIDI e registro» in fondo all'editor, premi **Copia il registro** e mandalo a Mario insieme a cosa stavi facendo.
