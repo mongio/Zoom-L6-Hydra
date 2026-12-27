@@ -1,0 +1,22 @@
+version = 1
+[[file]]
+path = "SOUND_PAD/PAD1/UNO A.WAV"
+tone = { sample_rate = 48000, hz = 220.0, seconds = 20.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD1/UNO B.WAV"
+tone = { sample_rate = 48000, hz = 330.0, seconds = 20.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD1/VECCHIO.WAV"
+tone = { sample_rate = 44100, hz = 330.0, seconds = 2.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD2/DUE A.WAV"
+tone = { sample_rate = 48000, hz = 440.0, seconds = 20.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD2/DUE B.WAV"
+tone = { sample_rate = 48000, hz = 550.0, seconds = 20.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD3/TRE.WAV"
+tone = { sample_rate = 48000, hz = 660.0, seconds = 20.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD4/QUATTRO.WAV"
+tone = { sample_rate = 48000, hz = 880.0, seconds = 20.0, amplitude = 0.5 }

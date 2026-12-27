@@ -1,0 +1,22 @@
+version = 1
+[[file]]
+path = "SOUND_PAD/COMUNE/MARE.WAV"
+tone = { sample_rate = 48000, hz = 700.0, seconds = 90.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/COMUNE/CD 44.WAV"
+tone = { sample_rate = 44100, hz = 500.0, seconds = 90.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/COMUNE/ALTO 96.WAV"
+tone = { sample_rate = 96000, hz = 900.0, seconds = 4.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/COMUNE/DOPPIO.WAV"
+tone = { sample_rate = 48000, hz = 300.0, seconds = 4.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD1/UNO A.WAV"
+tone = { sample_rate = 48000, hz = 220.0, seconds = 20.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD2/DUE A.WAV"
+tone = { sample_rate = 48000, hz = 440.0, seconds = 20.0, amplitude = 0.5 }
+[[file]]
+path = "SOUND_PAD/PAD2/DOPPIO.WAV"
+tone = { sample_rate = 48000, hz = 1100.0, seconds = 4.0, amplitude = 0.5 }

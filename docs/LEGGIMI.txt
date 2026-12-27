@@ -1,0 +1,96 @@
+L6 EXTENDED 0.2 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
+27/12/2026 - base Zoom 1.20 - versione di prova
+
+Provato solo in un emulatore: questa è la prima prova su una L6 vera. Non è un
+prodotto Zoom: lo installi a tuo rischio. Non farlo a ridosso di una serata.
+
+
+NOVITÀ DELLA 0.2 (sostituisce la 0.1: usa l'editor di questo pacchetto)
+- Cartella comune SOUND_PAD/COMUNE: i suoi file li vedono tutti i pad. Ogni pad
+  vede anche le cartelle PAD1 ... PAD4 degli altri.
+- I WAV che non sono a 48 kHz si convertono dall'editor.
+- L'editor converte anche MP3, M4A, FLAC, OGG del computer.
+- Livello dei pad in dB.
+
+
+PRIMA DI INSTALLARE
+1. Fai una copia della microSD sul computer.
+2. Tieni pronti un lettore di microSD e il L6.BIN originale 1.20, dallo zip
+   L6_v1.20_E.zip del sito Zoom: servono per tornare indietro.
+3. Se la L6 non ha già la 1.20 originale, installa prima quella e controlla
+   che funzioni tutto.
+
+
+INSTALLARE
+1. Copia il L6.BIN di questo pacchetto nella cartella principale della microSD.
+2. Collega l'alimentazione USB (le batterie possono non bastare).
+3. A mixer spento tieni premuto PLAY/STOP, poi premi e tieni POWER finché la
+   spia si accende. Lascia i tasti.
+4. La spia lampeggia piano per circa 30 secondi, poi veloce: ha finito.
+   Non spegnere prima. Poi spegni e riaccendi.
+   Spia rossa veloce = non riuscito: controlla il file e riprova.
+ZOOM L6 Editor (2.1.0) continua a mostrare la versione 1.20: è voluto.
+
+
+TORNARE AL FIRMWARE ZOOM
+Stessa procedura con il L6.BIN originale. Se il mixer resta spento e buio:
+metti l'originale sulla scheda col lettore, scollega tutti i cavi USB e togli
+le batterie, ricollega l'alimentazione e rifai l'installazione.
+
+
+L'EDITOR
+Apri l6-editor.html con Chrome o Edge su computer, collega la L6 via USB,
+premi Connetti e dai il permesso MIDI. Chiudi prima ZOOM L6 Editor.
+
+
+PAD PER SCENA
+- Metti i WAV in SOUND_PAD/COMUNE (il mixer la crea alla prima accensione) o
+  nelle cartelle PAD1 ... PAD4. In tutto 1000 file, nomi fino a 64 lettere.
+- Un WAV a 44,1, 88,2, 96, 176,4 o 192 kHz: sceglilo per un pad e l'editor
+  propone di convertirlo. Lo fa il mixer: una copia (NOME_01.WAV) oppure al
+  posto dell'originale. Con i file lunghi aspetta e non spegnere.
+- MP3 e altri formati: sezione "Prepara i campioni" dell'editor, poi copia i
+  WAV ottenuti sulla microSD.
+- Registrando su un pad (REC + pad) il file va nella cartella di quel pad.
+- Un pad rimasto senza file prende da solo il primo della sua cartella, mai da
+  COMUNE.
+- Nell'editor scegli la scena e, per ogni pad: campione, modo (anche Pausa),
+  livello, fade in e out, mandata all'effetto interno.
+- La scena deve esistere sul mixer: tieni premuto SCENE per salvarla, come
+  sempre. I pad scelti nell'editor restano.
+- Senza editor: tenendo premuto il tasto della scena in cui sei, si salvano
+  anche i pad del momento. Tenendo premuta un'altra scena, o la prima dopo
+  l'accensione, i pad che quella scena ha già non cambiano.
+- Pausa: un tocco parte, un tocco mette in pausa, un tocco riprende; tenuto
+  1,3 secondi si ferma e torna all'inizio.
+- Le scelte stanno in SOUND_PAD/SCENEPAD.TXT.
+
+
+AUX STEREO
+- Si accende dall'editor, o tenendo premuti AUX 1 + AUX 2 per un secondo e
+  mezzo: le due spie lampeggiano = stereo, fisse = mono.
+- AUX SEND 1 = sinistro, AUX SEND 2 = destro.
+- Encoder in AUX 1 = mandata; in AUX 2 = posizione nell'AUX.
+- Un solo mute per canale. In mono è tutto come nel firmware Zoom.
+- Attenzione: una scena salvata in mono, richiamata in stereo, usa il suo
+  vecchio valore di AUX 2 come posizione. Risalvala in stereo.
+
+
+COSA PROVARE E DIRE A MARIO
+ 1. Si accende e registra come prima?
+ 2. L'editor si collega e mostra i file dei pad?
+ 3. Pad diversi in A, B, C; cambio scena anche mentre un pad suona.
+ 4. Modo Pausa, fade, "uno alla volta".
+ 5. Mandata EFX di un pad: si sente nell'effetto?
+ 6. AUX stereo in cuffia o in un pedale: sinistra e destra giuste, posizione,
+    mute, ritorno in mono.
+ 7. Spegni e riaccendi: restano AUX stereo, scene e pad?
+    Restano anche i pad con file di COMUNE?
+ 8. Rumori, scatti o blocchi mentre registri con tutto acceso.
+ 9. File Transfer Mode di ZOOM L6 Editor: entra, copia un file in COMUNE, esci:
+    l'editor lo vede?
+10. Converti un WAV a 44,1 kHz, nei due modi: suona giusto? Quanto ci mette?
+
+
+Autore: Mario (mongio), licenza GPL-3.0-or-later.
+Grazie a derekstavis (zoom-l6-hacks, GPL-3.0) e thade (zoom-l6-firmware, MIT).

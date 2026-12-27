@@ -1,0 +1,337 @@
+//! The web editor, over the Editor port: `F0 52 00 00 4D command ... F7`.
+//! The stock code looks at our messages, does not know the number and lets
+//! them be. All of it is done by the task; without an editor that asks, the
+//! mixer sends nothing. docs/protocollo.md has the messages.
+
+use super::pads::{PADS, SCENES, keep_settings};
+use super::files::{self, ANYWHERE};
+use super::table::{self, FILE, KEEP, KEEP16, LEAVE, NAME, NONE, Slot};
+use super::wire::{LONGEST, OURS, Out, unpacked};
+use super::{RELEASE, aux_stereo, card, recording, state};
+use crate::rust::prelude::*;
+use core::sync::atomic::Ordering::*;
+
+const VERSION: u32 = 2;
+/// The Editor port.
+const CABLE: u32 = 2;
+
+const HELLO: u8 = 0x00;
+const STATUS: u8 = 0x10;
+/// What (0 stereo AUX, 1 pads follow the scenes, 2 what a change does to a
+/// playing pad), value.
+const OPTION: u8 = 0x11;
+/// Scene (3 = the pads now), pad.
+const READ: u8 = 0x12;
+const WRITE: u8 = 0x13;
+/// First file (14 bits) of the one list.
+const FILES: u8 = 0x14;
+const PLAY: u8 = 0x15;
+/// Scene (3 = now), 0 / 1 / 7F no matter.
+const ALONE: u8 = 0x16;
+/// Channel, AUX (0-1), value.
+const AUX: u8 = 0x17;
+
+/// Folder, 1 a 48 kHz copy / 2 in its place, name: the stock conversion.
+const CONVERT: u8 = 0x18;
+
+const NOW: usize = SCENES;
+const NO_MATTER: u32 = 0x7f;
+const NO_MATTER_WIDE: u32 = 0x3fff;
+const AT_ONCE: usize = 4;
+
+// Answers to WRITE.
+const DONE: u32 = 0;
+const MISSING: u32 = 1;
+const WRONG_FORMAT: u32 = 2;
+const NO_CARD: u32 = 3;
+const RECORDING: u32 = 4;
+const BAD: u32 = 5;
+/// Good but not at 48 kHz: CONVERT makes it so.
+const TO_CONVERT: u32 = 6;
+
+pub struct Link {
+    buffer: [u8; 256],
+    path: [u16; files::PATH],
+}
+
+/// A SysEx of the Editor port: its length, then its bytes from F0 to F7.
+#[function_entry_hook(editor_message)]
+pub unsafe fn extended_editor(message: *const u8) {
+    let length = unsafe { (message as *const u32).read() } as usize;
+    if (7..=LONGEST).contains(&length) {
+        let bytes = unsafe { core::slice::from_raw_parts(message.add(4), length) };
+        if let (Some(0x52), Some(&OURS), Some(body), Some(st)) =
+            (bytes.get(1), bytes.get(4), bytes.get(5..length - 1), state())
+        {
+            st.queue.push(body);
+            return hook_done();
+        }
+    }
+    hook_continue(message)
+}
+
+fn send(mut out: Out) {
+    let bytes = out.end();
+    unsafe { midi_send(bytes.as_ptr(), bytes.len() as u32, CABLE) };
+}
+
+pub unsafe fn step() {
+    let Some(st) = state() else { return };
+    let link = unsafe { &mut *st.link.get() };
+    for _ in 0..4 {
+        let Some(message) = st.queue.pop(&mut link.buffer) else { break };
+        unsafe { answer(message) };
+    }
+}
+
+fn byte(value: u8) -> u32 {
+    if value == KEEP { NO_MATTER } else { u32::from(value) }
+}
+fn half(value: u16) -> u32 {
+    if value == KEEP16 { NO_MATTER_WIDE } else { u32::from(value) }
+}
+
+fn send_slot(scene: usize, pad: usize, slot: &Slot) {
+    // Bit 0: the file is on the card.
+    let found = slot.kind != FILE || table::find(pad, slot).is_some();
+    send(
+        Out::new(READ)
+            .plain(scene as u32)
+            .plain(pad as u32)
+            .plain(u32::from(slot.kind))
+            .plain(u32::from(found))
+            .plain(byte(slot.level))
+            .plain(byte(slot.mode))
+            .wide(half(slot.fade_in))
+            .wide(half(slot.fade_out))
+            .plain(byte(slot.send))
+            .plain(u32::from(slot.folder))
+            .packed(slot.letters().flat_map(u16::to_le_bytes)),
+    );
+}
+
+fn read_name(slot: &mut Slot, packed: &[u8]) -> bool {
+    let mut bytes = unpacked(packed);
+    let letters = core::iter::from_fn(|| Some(u16::from_le_bytes([bytes.next()?, bytes.next()?])));
+    slot.set_name(letters.take(NAME + 1)) && slot.name[0] != 0
+}
+
+/// The stock conversion of a file that is not at 48 kHz, here on the task: it
+/// takes a while. The new file's folder and name go back.
+unsafe fn convert(rest: &[u8]) {
+    let fail = |result| send(Out::new(CONVERT).plain(result));
+    let [folder, option @ 1..=2, name @ ..] = rest else { return fail(BAD) };
+    if !card() {
+        return fail(NO_CARD);
+    }
+    if recording() {
+        return fail(RECORDING);
+    }
+    let Some(st) = state() else { return };
+    let mut slot = Slot { folder: *folder, ..Slot::EMPTY };
+    if !read_name(&mut slot, name) {
+        return fail(BAD);
+    }
+    let Some(index) = table::find(0, &slot) else { return fail(MISSING) };
+    let link = unsafe { &mut *st.link.get() };
+    if unsafe { table::validate(0, index) } != 4 || !unsafe { files::write_path(0, index, &mut link.path) } {
+        return fail(WRONG_FORMAT);
+    }
+    // The stock worker shares the conversion's memory.
+    unsafe { super::pads::wait_assignments(0b1111) };
+    let path = link.path.as_mut_ptr();
+    let count = unsafe { sound_pad_file_count(0) }.max(0) as u32;
+    if unsafe { sound_pad_convert(path, count, u32::from(*option)) } != 0 {
+        return fail(WRONG_FORMAT);
+    }
+    let Some(name) = (unsafe { files::name_in(path) }) else { return fail(BAD) };
+    send(
+        Out::new(CONVERT)
+            .plain(DONE)
+            .plain(u32::from(unsafe { files::folder_in(path) }))
+            .packed(unsafe { files::letters(name) }.take(NAME + 1).flat_map(u16::to_le_bytes)),
+    );
+}
+
+unsafe fn write_slot(scene: usize, pad: usize, rest: &[u8]) -> u32 {
+    let [kind, level, mode, in_low, in_high, out_low, out_high, send, folder, name @ ..] = rest else { return BAD };
+    if scene > NOW || pad >= PADS || *kind > FILE {
+        return BAD;
+    }
+    if !card() {
+        return NO_CARD;
+    }
+    if recording() {
+        return RECORDING;
+    }
+    let small = |value: u8, max: u8| if value <= max { value } else { KEEP };
+    let wide = |low: u8, high: u8| {
+        let value = u16::from(low) | u16::from(high) << 7;
+        if value <= 5000 { value } else { KEEP16 }
+    };
+    let mut slot = Slot {
+        kind: *kind,
+        folder: (*folder).min(ANYWHERE),
+        level: small(*level, 59),
+        mode: small(*mode, table::MODE_PAUSE),
+        fade_in: wide(*in_low, *in_high),
+        fade_out: wide(*out_low, *out_high),
+        send: small(*send, 100),
+        ..Slot::EMPTY
+    };
+    if slot.kind == FILE {
+        if !read_name(&mut slot, name) {
+            return BAD;
+        }
+        let Some(index) = table::find(pad, &slot) else { return MISSING };
+        match unsafe { table::validate(pad, index) } {
+            0 => {}
+            4 => return TO_CONVERT,
+            _ => return WRONG_FORMAT,
+        }
+        slot.folder = files::folder(pad as u32, index);
+        // The name as the card has it.
+        slot.set_name(unsafe { table::name_at(pad as u32, index) });
+    }
+    let Some(st) = state() else { return BAD };
+    if scene == NOW {
+        let mut slots = [Slot::EMPTY; PADS];
+        if let Some(to) = slots.get_mut(pad) {
+            *to = slot;
+        }
+        unsafe { table::apply(&slots, 1 << pad, st.pads.change()) };
+        return DONE;
+    }
+    let Some(t) = table::table() else { return BAD };
+    let Some(to) = t.slot(scene, pad) else { return BAD };
+    *to = slot;
+    t.touch();
+    let written = unsafe { table::store_if_changed() };
+    if st.pads.enabled() && st.pads.scene() == Some(scene) {
+        unsafe { table::switch(scene, 1 << pad) };
+    }
+    if written { DONE } else { NO_CARD }
+}
+
+unsafe fn status() {
+    let Some(st) = state() else { return };
+    let p = &st.pads;
+    let mut alone = [KEEP; SCENES];
+    if let Some(t) = table::table() {
+        // Makes sure the table is not the zeros it starts from.
+        let _ = t.slot(0, 0);
+        alone = t.alone;
+    }
+    let mut out = Out::new(STATUS)
+        .plain(u32::from(aux_stereo::stereo()))
+        .plain(u32::from(p.enabled()))
+        .plain(p.change())
+        .plain(u32::from(p.alone()))
+        .plain(p.scene().map_or(NOW, |s| s) as u32)
+        .plain(unsafe { scene_saved_mask() } & 7)
+        .plain(u32::from(card()) | u32::from(recording()) << 1)
+        .plain(p.missing.load(Relaxed));
+    for pad in 0..PADS {
+        out = out.plain(if p.paused(pad) { 2 } else { u32::from(p.playing(pad)) });
+    }
+    for value in alone {
+        out = out.plain(byte(value));
+    }
+    for channel in 0..aux_stereo::CHANNELS {
+        for value in aux_stereo::values(channel) {
+            out = out.plain(value);
+        }
+    }
+    send(out);
+}
+
+unsafe fn answer(message: &[u8]) {
+    let (Some(st), Some((&command, rest))) = (state(), message.split_first()) else { return };
+    let number = |n: usize| rest.get(n).map_or(0, |b| u32::from(*b));
+    match command {
+        HELLO => send(Out::new(HELLO).plain(VERSION).plain(0x0b).plain(RELEASE[0]).plain(RELEASE[1])),
+        STATUS => unsafe { status() },
+        OPTION => {
+            let value = number(1);
+            match number(0) {
+                0 => {
+                    if !recording() {
+                        aux_stereo::switch(value != 0);
+                    }
+                }
+                1 => st.pads.set_enabled(value != 0),
+                2 => st.pads.set_change(value),
+                _ => {}
+            }
+            keep_settings();
+            unsafe { status() };
+        }
+        READ => {
+            let (scene, pad) = (number(0) as usize, number(1) as usize);
+            if scene > NOW || pad >= PADS {
+                return;
+            }
+            let slot = if scene == NOW {
+                unsafe { table::current(pad) }
+            } else {
+                table::table().and_then(|t| t.slot(scene, pad).copied()).unwrap_or(Slot::EMPTY)
+            };
+            send_slot(scene, pad, &slot);
+        }
+        WRITE => {
+            let (scene, pad) = (number(0) as usize, number(1) as usize);
+            let result = unsafe { write_slot(scene, pad, rest.get(2..).unwrap_or(&[])) };
+            send(Out::new(WRITE).plain(scene as u32).plain(pad as u32).plain(result));
+        }
+        FILES => {
+            let from = number(0) | number(1) << 7;
+            let count = if card() { unsafe { sound_pad_file_count(0) }.max(0) as u32 } else { 0 };
+            if from >= count {
+                send(Out::new(FILES).wide(from).wide(count));
+            }
+            for n in (from..count).take(AT_ONCE) {
+                let index = i32::from(unsafe { sound_pad_file_ordinal(0, n as i32) });
+                let out = Out::new(FILES).wide(n).wide(count);
+                send(if index < 0 {
+                    out
+                } else {
+                    // Longer names cannot be kept in a scene: sent cut, one
+                    // letter over, so the editor knows.
+                    out.plain(u32::from(files::folder(0, index)))
+                        .packed(unsafe { table::name_at(0, index) }.take(NAME + 1).flat_map(u16::to_le_bytes))
+                });
+            }
+        }
+        CONVERT => unsafe { convert(rest) },
+        PLAY => {
+            let pad = number(0);
+            if (pad as usize) < PADS && !recording() {
+                unsafe {
+                    if number(1) != 0 { sound_pad_play(pad) } else { sound_pad_stop(pad) }
+                }
+            }
+        }
+        ALONE => {
+            let (scene, value) = (number(0) as usize, number(1));
+            if scene == NOW {
+                st.pads.set_alone(value == 1);
+                keep_settings();
+            } else if let Some(t) = table::table() {
+                let _ = t.slot(0, 0);
+                if let Some(alone) = t.alone.get_mut(scene) {
+                    *alone = if value == NO_MATTER { KEEP } else { u8::from(value != 0) };
+                    t.touch();
+                    if st.pads.scene() == Some(scene) && value != NO_MATTER {
+                        st.pads.set_alone(value != 0);
+                        keep_settings();
+                    }
+                }
+            }
+            unsafe { status() };
+        }
+        AUX => aux_stereo::set(number(0) as usize, number(1) as usize, number(2)),
+        _ => {}
+    }
+}
+
+const _: () = assert!(LEAVE == 0 && NONE == 1);

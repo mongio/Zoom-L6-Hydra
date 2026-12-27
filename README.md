@@ -1,0 +1,29 @@
+# Zoom L6 Hydra
+
+**L6 Extended**: firmware alternativo, non ufficiale, per la Zoom LiveTrak **L6** (non la L6max), con il suo editor web.
+Base: firmware Zoom 1.20. Versione 0.2, di prova: finora verificata solo in un emulatore.
+
+- **Pad per scena**: ogni scena A, B, C ha i suoi quattro campioni, con modo (anche Pausa), livello, fade in e out, mandata all'effetto.
+- **Cartella comune** `SOUND_PAD/COMUNE`: gli stessi campioni per tutti i pad.
+- **Conversione**: i WAV che non sono a 48 kHz li converte il mixer; MP3, M4A, FLAC e OGG li converte l'editor.
+- **AUX stereo**: AUX SEND 1 e 2 come sinistro e destro, con una posizione propria per ogni canale.
+
+In lista: effetti SCIA e TIMELAG.
+
+## Usarlo
+
+Editor: [`editor/l6-editor.html`](editor/l6-editor.html), con Chrome o Edge. Istruzioni: [`docs/LEGGIMI.txt`](docs/LEGGIMI.txt).
+Messaggi MIDI: [`docs/protocollo.md`](docs/protocollo.md).
+
+Il firmware di Zoom non è in questo repository. Per costruire `L6.BIN` serve quello originale 1.20, scaricato dal sito Zoom:
+
+```
+scripts/build.sh /percorso/L6.BIN uscita
+```
+
+Lo installi a tuo rischio. Non affiliato a ZOOM Corporation.
+
+## Autore e licenza
+
+Mario (mongio), GPL-3.0-or-later. Costruito sul toolkit [zoom-l6-hacks](https://github.com/derekstavis/zoom-l6-hacks) di
+derekstavis (GPL-3.0); indirizzi AUX e altre scoperte da [zoom-l6-firmware](https://github.com/thade/zoom-l6-firmware) di thade (MIT).
