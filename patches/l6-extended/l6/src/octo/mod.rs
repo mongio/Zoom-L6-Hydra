@@ -26,6 +26,8 @@ use super::wire::Out;
 use super::{now, state};
 use crate::rust::prelude::*;
 
+#[path = "bank.rs"]
+pub mod bank;
 #[path = "engine.rs"]
 mod engine;
 #[path = "factory.rs"]
@@ -40,7 +42,6 @@ mod math;
 mod panel;
 
 use engine::{Engine, FRAMES, LINE, Parameters, VOICES};
-use factory::FACTORY;
 use guard::Guard;
 
 const BLOCK_POINTER: *mut u32 = 0x2001_5e10 as *mut u32;
@@ -108,12 +109,10 @@ pub struct Octo {
     quiet: AtomicU32,
     /// The delay's memory: 0 to be cleaned, 1 clean, 2 in use.
     delay: AtomicU32,
-    /// 1 once the sound below is a sound.
-    filled: AtomicU32,
-    preset: AtomicU32,
     /// The sound is not the preset any more.
     changed: AtomicU32,
     keys: keys::Keys,
+    bank: bank::Bank,
     panel: panel::Panel,
     sound: [AtomicU32; SOUNDS],
     notes: [AtomicU32; VOICES],
@@ -168,19 +167,18 @@ impl Octo {
         }
     }
 
-    pub fn load_preset(&self, n: usize) {
-        let Some((_, sound, notes)) = FACTORY.get(n) else { return };
-        for (index, to) in sound.iter().enumerate() {
-            self.set(index, u32::from(*to));
-        }
-        for (index, to) in notes.iter().enumerate() {
-            self.set(SOUNDS + index, u32::from(*to));
-        }
-        self.preset.store(n as u32, Relaxed);
-        self.changed.store(0, Relaxed);
+    /// A preset is in the hands, or the hands' sound in a preset.
+    fn loaded(&self) {
+        self.loaded_as_is();
         self.all_sound();
         self.stale();
-        self.filled.store(1, Release);
+    }
+    fn loaded_as_is(&self) {
+        self.changed.store(0, Relaxed);
+    }
+    /// The sound is on, or was changed by hand.
+    fn played(&self) -> bool {
+        self.changed.load(Relaxed) != 0
     }
 
     fn parameters(&self, level: u32) -> Parameters {
@@ -209,10 +207,11 @@ impl Octo {
             width: self.percent(WIDTH),
             glide_s: cube(GLIDE, 2.0),
         };
+        let bend = self.bend();
         for (n, (to, open)) in p.note.iter_mut().zip(p.level.iter_mut()).enumerate() {
-            *to = self.note(n) as f32 * 0.1;
+            *to = self.note(n) as f32 * 0.1 + bend;
             // The protection keeps voices 1 and 2.
-            *open = if level >= 2 && n >= 2 || !self.gate(n) { 0.0 } else { self.percent(n) };
+            *open = if level >= 2 && n >= 2 { 0.0 } else { self.percent(n) * self.gate(n) };
         }
         p
     }
@@ -305,9 +304,7 @@ impl Octo {
             self.on.store(OFF, Release);
             return;
         }
-        if self.filled.load(Acquire) == 0 {
-            self.load_preset(0);
-        }
+        self.wake();
         if self.meter.load(Relaxed) == 0 {
             unsafe {
                 DEMCR.write_volatile(DEMCR.read_volatile() | 1 << 24);
@@ -336,7 +333,10 @@ impl Octo {
 
     /// Task, every 10 ms.
     pub unsafe fn step(&self) {
-        unsafe { self.panel_step() };
+        unsafe {
+            self.bank_step();
+            self.panel_step();
+        }
         let on = self.on.load(Acquire) == ON;
         if on && self.level.load(Relaxed) >= guard::OFF {
             self.on.store(GAVE_UP, Release);
@@ -368,9 +368,6 @@ impl Octo {
     }
 
     pub fn report(&self, out: Out) -> Out {
-        if self.filled.load(Acquire) == 0 {
-            self.load_preset(0);
-        }
         let mut out = out
             .plain(self.on.load(Relaxed))
             .plain(self.level.load(Relaxed))
@@ -378,18 +375,27 @@ impl Octo {
             .wide(self.load.load(Relaxed))
             .wide(self.worst.load(Relaxed))
             .wide(self.own.load(Relaxed) / 16)
-            .plain(self.preset.load(Relaxed));
+            .plain(self.bank.current.load(Relaxed));
         for index in 0..SOUNDS {
             out = out.plain(self.value(index));
         }
         for n in 0..VOICES {
             out = out.wide(self.note(n));
         }
-        out.plain(u32::from(self.mine()) | u32::from(self.hold()) << 1 | self.changed.load(Relaxed) << 2)
+        out = out
+            .plain(u32::from(self.mine()) | u32::from(self.hold()) << 1 | self.changed.load(Relaxed) << 2)
             .plain(self.page().map_or(0, |page| page as u32 + 1))
             .plain(self.sounding())
             .plain(self.panel.hot.load(Relaxed))
             .plain(self.panel.turns.load(Relaxed))
+            .plain(self.bank_here())
+            .plain(self.bank.current.load(Relaxed) >> 8)
+            .plain(self.channel())
+            .plain(self.bank.serial.load(Relaxed));
+        for letter in self.name() {
+            out = out.plain(u32::from(letter));
+        }
+        out
     }
 }
 

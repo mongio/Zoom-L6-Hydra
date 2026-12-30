@@ -1,4 +1,4 @@
-# L6 Extended 0.6: guida rapida
+# L6 Extended 0.9: guida rapida
 
 Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova, installata per ora su un solo mixer vero. Installala con calma, non prima di una serata.
 
@@ -15,7 +15,7 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 
 1. Collega la L6 al computer via USB e chiudi ZOOM L6 Editor.
 2. Apri `l6-editor.html`, o l'editor della L6 su [Editor Lab](https://mongio.github.io/Editor-Lab/), con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
-3. In alto deve comparire «Collegata, L6 Extended 0.6». La porta la trova da solo.
+3. In alto deve comparire «Collegata, L6 Extended 0.9». La porta la trova da solo.
 
 ![L'editor con i quattro pad della scena A](img/editor.png)
 
@@ -83,15 +83,39 @@ Pagina per telefono o tablet **Android**, con Chrome. Su iPhone e iPad non funzi
 3. In alto vedi scena, effetto e BPM, che lampeggiano a tempo con TIMELAG e SCIA. Con gli effetti Zoom il tempo non c'è.
 4. I pad suonano come i tasti del mixer, anche in modo Hold. A, B e C richiamano le scene già salvate; per salvarle serve il tasto del mixer.
 5. I cursori regolano TIMELAG e SCIA: trascina da dove vuoi, il valore parte da quello che c'è.
-6. **Blocca** la lascia come solo display: niente parte per sbaglio.
+6. Il tasto **OCTO** porta alla pagina del synth (capitolo 8).
+7. **Blocca** la lascia come solo display: niente parte per sbaglio.
 
 ![L6 Live su un telefono in orizzontale](img/live.png)
 
-## 8. Se qualcosa non va
+## 8. OCTO, il synth drone
+
+Quattro voci che suonano **al posto dell'ingresso del canale 6**: fader, EQ, mandate e registrazione valgono come sempre. All'accensione del mixer è sempre spento.
+
+1. In LEVEL abbassa la manopola 6. Apri la pagina [L6 OCTO](https://mongio.github.io/Editor-Lab/l6/octo/) (o **OCTO** nell'editor e in L6 Live), tocca **Collega** e poi **SPENTO** per accenderlo. Alza piano.
+![La pagina di OCTO su un telefono](img/octo.png)
+
+2. Con OCTO acceso questi quattro tasti del mixer aprono le sue pagine:
+
+| Tasto | Manopole da 1 a 6 |
+| --- | --- |
+| PAN | voce 1, voce 2, voce 3, voce 4, filtro, risonanza |
+| EFX | intona 1, 2, 3, 4, glide, deriva |
+| AUX 1 | mod 1-2, mod 3-4, sorgente, forma, LFO sul filtro, velocità LFO |
+| AUX 2 | attacco, rilascio, tempo delay, delay, distorsione, larghezza |
+
+- **MUTE 1-4** in quelle pagine sono le voci: spia accesa, la voce suona. **LEVEL** resta al mixer.
+- **LEVEL tenuto** quasi un secondo ridà le manopole al mixer mentre OCTO suona, e di nuovo a OCTO. Lampeggiano i tasti di chi le ha.
+- **HOLD** acceso: le voci suonano sempre e ogni tasto della tastiera ne intona una, a turno. Spento: suonano finché tieni premuto.
+- **Preset:** tocca il nome in alto. 16 banchi da 32, sulla microSD (`OCTO.BIN`, `OCTO02.BIN`…); i file sono gli stessi della L6max Extended. Il banco 2 ha già venti suoni. Si salva a registratore fermo.
+- **MIDI** da MIDI IN o dalla porta Mixer Control, canale 8 (si cambia nella pagina dei preset): note, pedale, pitch bend, Program Change, CC 20-27 e 102-117.
+- Se il processore è pieno OCTO toglie il delay, poi due voci, poi si spegne da solo.
+
+## 9. Se qualcosa non va
 
 | Cosa vedi | Cosa fare |
 | --- | --- |
-| L'editor non trova la L6 | chiudi ZOOM L6 Editor e L6 Live, ricollega il cavo; se non basta scegli la porta in fondo alla pagina |
+| L'editor non trova la L6 | chiudi ZOOM L6 Editor, L6 Live e OCTO, ricollega il cavo; se non basta scegli la porta in fondo alla pagina |
 | «La L6 è collegata, ma non risponde» | il mixer ha ancora il firmware Zoom: ripeti l'installazione |
 | «Il file non è sulla scheda» | il campione è stato tolto o rinominato |
 | I pad non si modificano | il mixer sta registrando, oppure la microSD è in uso dal computer |

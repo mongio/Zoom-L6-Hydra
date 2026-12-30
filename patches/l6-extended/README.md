@@ -7,6 +7,8 @@ niente display, quindi niente menu. Istruzioni: `docs/LEGGIMI.txt`. Messaggi: `d
 - `files.rs`: un solo elenco di campioni per i quattro pad (SOUND_PAD/COMUNE e PAD1-PAD4).
 - `efx.rs`: TIMELAG accanto a Room e SCIA accanto a Spring, nella tabella degli effetti in RAM (0x800e2bfc), senza
   toccare quelli di serie. `timelag.rs`, `scia.rs`, `linea.rs`, `lastra.rs`, `math.rs` dalla L6max Extended.
+- `octo/`: OCTO nel canale 6. `mod.rs` blocco audio e misure, `engine.rs`, `guard.rs`, `factory.rs`, `math.rs` dalla L6max Extended;
+  `panel.rs` manopole, anelli e MUTE; `keys.rs` tasti e MIDI; `bank.rs` preset sulla scheda. Delay a 0x81f80000.
 - `link.rs`: messaggi dell'editor; la conversione a 48 kHz è la routine di Zoom.
 - `aux.rs`: AUX stereo della L6max Extended. Indirizzi AUX, limiter, tasti AUX 1 + AUX 2 e byte liberi
   delle impostazioni da [thade/zoom-l6-firmware](https://github.com/thade/zoom-l6-firmware) (MIT).

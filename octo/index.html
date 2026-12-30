@@ -38,11 +38,12 @@ button{font:inherit;color:inherit;background:var(--key);border:1px solid var(--l
 #keys .dn{background:var(--beat)}
 #demo{grid-area:demo;display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0;font-size:13px;color:var(--dim)}#demo a{color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 #app:not(.on) #voices,#app:not(.on) #keys{opacity:.4}
-#list{position:fixed;inset:0;background:var(--bg);padding:12px;display:grid;grid-template-rows:auto 1fr;gap:12px}#list[hidden]{display:none}
-#list header{display:flex;justify-content:space-between;align-items:center}#list h2{margin:0;font-size:24px}#list header button{padding:12px 20px;font-size:16px}
+#list{position:fixed;inset:0;background:var(--bg);padding:12px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px}#list p{margin:0;color:var(--dim);font-size:15px;min-height:20px}#list b{color:var(--ink)}#list b.bad{color:var(--bad)}#list footer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}#list footer button{padding:0 16px;height:50px;font-weight:600}#list footer .sel{background:var(--beat);color:#0a0b0d;border-color:var(--beat)}#title,#channel{font:inherit;font-weight:700;font-size:18px;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:50px;min-width:0;user-select:text;-webkit-user-select:text}#list label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;color:var(--dim);font-size:15px}#channel{height:44px;font-size:16px}#slots .none{color:var(--dim);font-weight:500}#slots button:disabled{opacity:.55}#list[hidden]{display:none}
+#list header{display:grid;grid-template-columns:52px minmax(0,1fr) 52px auto;gap:8px;align-items:center;text-align:center}#list header button{height:48px}#list h2{margin:0;font-size:24px}#list #close{padding:0 18px;font-size:16px}
 #slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:64px;gap:8px;overflow:auto;touch-action:pan-y}
 #slots button{text-align:left;padding:0 14px;font-size:18px;font-weight:600;touch-action:pan-y}#slots small{display:block;font-size:12px;color:var(--dim);font-weight:500}#slots .sel{background:var(--ink);color:#0a0b0d}#slots .sel small{color:#4b4d53}
 @media(orientation:landscape){
+ #list footer{grid-template-columns:minmax(0,1fr) auto auto auto}#list label{grid-column:auto;gap:8px}
  #app{grid-template:"top tabs" 52px "knobs knobs" minmax(0,1fr) "voices play" 46px "voices keys" minmax(76px,.62fr) "demo demo" auto/minmax(0,1fr) minmax(0,1.15fr)}
  #knobs{grid-template-columns:repeat(6,minmax(0,1fr))}
  #tabs{height:52px}
@@ -67,18 +68,19 @@ button{font:inherit;color:inherit;background:var(--key);border:1px solid var(--l
  <div id="keys"></div>
  <div id="demo"><span id="info"></span><a href="../live/index.html">L6 Live</a></div>
 </div>
-<div id="list" hidden><header><h2>Preset</h2><button id="close">Chiudi</button></header><div id="slots"></div></div>
-<div id="gate"><h1>L6 OCTO</h1><p id="say">Collega la L6 con un cavo USB dati, accendila e tocca Collega. Serve il firmware L6 Extended 0.8.</p><button id="go">Collega</button><a href="../live/index.html">Vai a L6 Live</a></div>
+<div id="list" hidden><header><button id="bankLess" aria-label="Banco precedente">‹</button><h2 id="bankName"></h2><button id="bankMore" aria-label="Banco seguente">›</button><button id="close">Chiudi</button></header><p><span id="hint"></span> <b id="news" role="status"></b></p><div id="slots"></div><footer><input id="title" maxlength="8" aria-label="Nome del suono" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="save">Salva…</button><button id="wipe">Svuota…</button><label>Canale MIDI <select id="channel"></select></label></footer></div>
+<div id="gate"><h1>L6 OCTO</h1><p id="say">Collega la L6 con un cavo USB dati, accendila e tocca Collega. Serve il firmware L6 Extended 0.9.</p><button id="go">Collega</button><a href="../live/index.html">Vai a L6 Live</a></div>
 <script>
 'use strict';
-// L6 OCTO: telefono, tablet o computer come display di OCTO, il drone synth nel canale 6 (L6 Extended dalla 0.8).
+// L6 OCTO: telefono, tablet o computer come display di OCTO, il drone synth nel canale 6 (L6 Extended dalla 0.9).
 // Autore: Mario (mongio), GPL-3.0-or-later. Messaggi: docs/protocollo.md.
 const $=i=>document.getElementById(i),N=['DO','DO#','RE','RE#','MI','FA','FA#','SOL','SOL#','LA','LA#','SI'],C=['var(--v1)','var(--v2)','var(--v3)','var(--v4)'];
 const PAGES=[['Voci','PAN',[[0,'Voce 1'],[1,'Voce 2'],[2,'Voce 3'],[3,'Voce 4'],[7,'Filtro'],[14,'Risonanza']]],['Note','EFX',[[20,'Intona 1'],[21,'Intona 2'],[22,'Intona 3'],[23,'Intona 4'],[19,'Glide'],[17,'Deriva']]],['Timbro','AUX 1',[[4,'Mod 1-2'],[5,'Mod 3-4'],[16,'Sorgente'],[6,'Forma'],[15,'LFO filtro'],[8,'Vel. LFO']]],['Spazio','AUX 2',[[12,'Attacco'],[13,'Rilascio'],[10,'Tempo'],[11,'Delay'],[9,'Distors.'],[18,'Larghezza']]]];
-const F=[['DRONE',60,60,60,60,25,25,30,70,25,25,45,45,35,45,25,20,0,20,60,20,380,451,500,572],['BATTITI',65,65,50,50,0,0,15,62,10,10,60,35,50,60,10,10,0,10,80,30,380,382,500,501],['ORGANO',60,55,45,40,5,5,5,68,20,15,40,25,25,40,5,5,0,10,50,0,360,480,550,600],['RESPIRO',60,60,55,55,15,10,70,45,12,15,65,45,60,60,45,70,0,25,70,40,330,400,450,520],['BASSO',80,70,0,0,20,0,45,45,15,40,35,15,20,35,35,15,0,10,20,25,260,380,450,500],['CAMPANE',45,45,45,45,45,55,0,85,30,5,55,60,0,65,10,10,1,15,90,0,620,693,742,811],['FERRO',60,60,55,50,60,35,20,65,35,60,25,40,20,45,60,35,1,30,60,10,290,357,431,520],['CAOS',60,60,60,60,75,80,40,75,40,45,30,50,30,45,30,30,2,50,80,30,330,415,476,531]];
-const OPEN=[0xf0,0x52,0,0,0x4d],HELLO=0,OCTO=0x1b;
+const F0=[['DRONE',60,60,60,60,25,25,30,70,25,25,45,45,35,45,25,20,0,20,60,20,380,451,500,572],['BATTITI',65,65,50,50,0,0,15,62,10,10,60,35,50,60,10,10,0,10,80,30,380,382,500,501],['ORGANO',60,55,45,40,5,5,5,68,20,15,40,25,25,40,5,5,0,10,50,0,360,480,550,600],['RESPIRO',60,60,55,55,15,10,70,45,12,15,65,45,60,60,45,70,0,25,70,40,330,400,450,520],['BASSO',80,70,0,0,20,0,45,45,15,40,35,15,20,35,35,15,0,10,20,25,260,380,450,500],['CAMPANE',45,45,45,45,45,55,0,85,30,5,55,60,0,65,10,10,1,15,90,0,620,693,742,811],['FERRO',60,60,55,50,60,35,20,65,35,60,25,40,20,45,60,35,1,30,60,10,290,357,431,520],['CAOS',60,60,60,60,75,80,40,75,40,45,30,50,30,45,30,30,2,50,80,30,330,415,476,531]];
+const OPEN=[0xf0,0x52,0,0,0x4d],HELLO=0,OCTO=0x1b,PRESETS=0x1c;
 let midi=null,input=null,output=null,st=null,heard=0,asked=0,seeking=false,tries=0;
-let on=false,page=0,pageAt=-9e9,preset=0,dirty=false,hold=true,mine=true,oct=3,v=F[0].slice(1),open=15,hot=-1,hotAt=0,cpu=0,turns=-1;
+let on=false,page=0,pageAt=-9e9,preset=0,dirty=false,hold=true,mine=true,oct=3,v=F0[0].slice(1),open=15,hot=-1,hotAt=0,cpu=0,turns=-1,name=F0[0][0],bank=0,loadedBank=0,channel=8,serial=-1,task=0;
+const names=Array(32).fill('');
 const touched={},later={},app=$('app'),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const send=(...m)=>{if(!output)return;try{output.send([...OPEN,...m,0xf7])}catch(e){}};
 const live=()=>!!st&&performance.now()-heard<1500;
@@ -103,20 +105,22 @@ async function seek(){
   if(seeking||!midi)return;seeking=true;let from=null,to=null,old='';
   const ins=plugged(midi.inputs).sort((a,b)=>rank(a)-rank(b)),outs=plugged(midi.outputs).sort((a,b)=>rank(a)-rank(b));
   if(!st)gate(outs.length?'Cerco la L6…':'Non vedo nessun dispositivo MIDI. Collega la L6 con un cavo USB dati e accendila.',!outs.length);
-  for(const p of ins){let m=[];p.onmidimessage=e=>{for(const b of e.data){if(b===0xf0)m=[b];else if(b<0xf8&&m.length&&m.length<300){m.push(b);if(b===0xf7){if(OPEN.every((x,i)=>m[i]===x)&&m[5]===HELLO&&m[7]===0x0b){if(m[8]>0||m[9]>=8)from=p;else old=m[8]+'.'+m[9]}m=[]}}}}}
+  for(const p of ins){let m=[];p.onmidimessage=e=>{for(const b of e.data){if(b===0xf0)m=[b];else if(b<0xf8&&m.length&&m.length<300){m.push(b);if(b===0xf7){if(OPEN.every((x,i)=>m[i]===x)&&m[5]===HELLO&&m[7]===0x0b){if(m[8]>0||m[9]>=9)from=p;else old=m[8]+'.'+m[9]}m=[]}}}}}
   for(const p of outs){try{p.send([...OPEN,HELLO,0xf7])}catch(e){continue}for(let n=0;n<10&&!from&&!old;n++)await wait(50);if(from){to=p;break}if(old)break}
   for(const p of ins)p.onmidimessage=null;
   seeking=false;input=from;output=to;
   if(from){tries=0;input.onmidimessage=receive;heard=performance.now();ask();$('gate').hidden=true;return}
-  if(old)return gate(`Sul mixer c’è L6 Extended ${old}: questa pagina vuole la 0.8 o più recente.`,true);
-  if(!st&&outs.length)gate('La L6 non risponde. È accesa, con il firmware L6 Extended 0.8? Chiudi l’editor e ZOOM L6 Editor, poi riprova.',true);
+  if(old)return gate(`Sul mixer c’è L6 Extended ${old}: questa pagina vuole la 0.9 o più recente.`,true);
+  if(!st&&outs.length)gate('La L6 non risponde. È accesa, con il firmware L6 Extended 0.9? Chiudi l’editor e ZOOM L6 Editor, poi riprova.',true);
 }
 let sysex=[];
 function receive(e){for(const b of e.data){if(b===0xf0)sysex=[b];else if(b<0x80){if(sysex.length)sysex.push(b)}else if(b===0xf7&&sysex.length){sysex.push(b);const m=sysex;sysex=[];got(m)}else if(b<0xf8)sysex=[]}}
 function got(m){
-  if(!OPEN.every((x,i)=>m[i]===x)||m[5]!==OCTO)return;
-  const b=m.slice(6,-1),w=i=>b[i]|b[i+1]<<7,now=performance.now();if(b.length<44)return;
-  heard=now;asked=0;st={on:b[0],level:b[1]};on=b[0]===1;cpu=Math.round(w(2)/10);preset=Math.min(b[10],F.length-1);
+  if(!OPEN.every((x,i)=>m[i]===x))return;
+  if(m[5]===PRESETS)return presets(m.slice(6,-1));
+  if(m[5]!==OCTO)return;
+  const b=m.slice(6,-1),w=i=>b[i]|b[i+1]<<7,now=performance.now();if(b.length<56)return;
+  heard=now;asked=0;st={on:b[0],level:b[1]};on=b[0]===1;cpu=Math.round(w(2)/10);preset=b[10];bank=b[44];loadedBank=b[45];channel=b[46];name=String.fromCharCode(...b.slice(48,56)).trim();if(b[47]!==serial){serial=b[47];send(PRESETS)}
   [...b.slice(11,31),w(31),w(33),w(35),w(37)].forEach((x,i)=>{if(!(now-touched[i]<350))v[i]=x});
   mine=!!(b[39]&1);hold=!!(b[39]&2);dirty=!!(b[39]&4);open=b[41];
   // La pagina segue i tasti del mixer.
@@ -124,6 +128,12 @@ function got(m){
   if(turns>=0&&b[43]!==turns){hot=b[42];hotAt=Date.now()}
   turns=b[43];draw();
 }
+const WHY=['','Manca la microSD: non salvato','Ferma il registratore, poi riprova','La microSD non si lascia scrivere','Non valido'];
+function presets(b){
+  if(b[0]===0){for(let i=0;i<16;i++){const c=b.slice(3+8*i,11+8*i);names[b[1]*16+i]=c[0]?String.fromCharCode(...c).trim()||'\u2014':''}list();return}
+  if(b[0]===1&&b[1]===0)say2('Salvato');else if(b[0]===2&&b[1]===0)say2('Svuotato');else if(b[1])say2(WHY[b[1]]||'Errore',true);
+}
+let sayAt;function say2(t,bad){$('news').textContent=t;$('news').className=bad?'bad':'';clearTimeout(sayAt);sayAt=setTimeout(()=>{$('news').textContent=''},4000)}
 function ask(){asked=performance.now();send(OCTO)}
 let slow=0;
 setInterval(()=>{
@@ -142,22 +152,37 @@ for(let k=0;k<6;k++){const e=document.createElement('div');e.className='k';e.tab
  e.onpointerup=e.onpointercancel=()=>y=null;
  e.onkeydown=q=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[q.key];if(d){move(id(),v[id()]+d);q.preventDefault()}};$('knobs').append(e)}
 for(let n=0;n<4;n++){const e=document.createElement('button');e.style.setProperty('--c',C[n]);e.innerHTML=`<span>${n+1}</span><b></b>`;let d=false;const up=()=>{if(d){d=false;send(OCTO,3,n,0)}};e.onpointerdown=q=>{if(!on)return;d=true;try{e.setPointerCapture(q.pointerId)}catch(_){}send(OCTO,3,n,1)};e.onpointerup=e.onpointercancel=e.onlostpointercapture=up;e.onkeydown=q=>{if((q.key===' '||q.key==='Enter')&&!q.repeat&&on){d=true;send(OCTO,3,n,1)}};e.onkeyup=up;e.oncontextmenu=q=>q.preventDefault();$('voices').append(e)}
-const load=n=>{send(OCTO,2,(n+F.length)%F.length)};
-$('prev').onclick=()=>load(preset-1);$('next').onclick=()=>load(preset+1);$('name').onclick=()=>{$('list').hidden=false};$('close').onclick=()=>{$('list').hidden=true};
-F.forEach((f,n)=>{const e=document.createElement('button');e.innerHTML=`<small>${n+1}</small>${f[0]}`;e.onclick=()=>{load(n);$('list').hidden=true};$('slots').append(e)});
+// Il preset pieno prima o dopo quello che suona, nel banco aperto.
+const load=d=>{for(let i=1,n=loadedBank===bank?preset:d>0?-1:32;i<=32;i++){const k=(n+d*i+64)%32;if(names[k])return send(OCTO,2,k)}};
+$('prev').onclick=()=>load(-1);$('next').onclick=()=>load(1);$('name').onclick=()=>{task=0;if(!$('list').hidden)return;$('list').hidden=false;$('title').value=name;list()};$('close').onclick=()=>{$('list').hidden=true;task=0};
+for(let n=0;n<32;n++){const e=document.createElement('button');e.innerHTML='<small></small><span></span>';e.onclick=()=>{
+  if(task===1){send(PRESETS,1,n,...title());task=0;list()}
+  else if(task===2){if(names[n])send(PRESETS,2,n);task=0;list()}
+  else if(names[n]){send(OCTO,2,n);$('list').hidden=true}};$('slots').append(e)}
+const title=()=>[...($('title').value.toUpperCase().replace(/[^A-Z0-9+. -]/g,'').trim()||'SUONO').slice(0,8)].map(c=>c.charCodeAt(0));
+$('title').oninput=()=>{const t=$('title'),v=t.value.toUpperCase().replace(/[^A-Z0-9+. -]/g,'').slice(0,8);if(t.value!==v)t.value=v};
+$('save').onclick=()=>{task=task===1?0:1;list()};$('wipe').onclick=()=>{task=task===2?0:2;list()};
+$('bankLess').onclick=()=>send(PRESETS,3,(bank+15)%16);$('bankMore').onclick=()=>send(PRESETS,3,(bank+1)%16);
+for(let c=0;c<=17;c++)$('channel').append(new Option(c===0?'spento':c===17?'tutti':c,c));$('channel').onchange=()=>send(OCTO,8,+$('channel').value);
+function list(){
+  if($('list').hidden)return;$('bankName').textContent='Banco '+(bank+1);$('save').classList.toggle('sel',task===1);$('wipe').classList.toggle('sel',task===2);
+  $('hint').textContent=task===1?'Tocca il posto dove salvare. Se \u00e8 pieno lo sostituisce.':task===2?'Tocca il preset da svuotare.':'Tocca un preset per caricarlo.';
+  if(document.activeElement!==$('channel'))$('channel').value=channel;
+  [...$('slots').children].forEach((e,n)=>{e.firstChild.textContent=n+1;e.lastChild.textContent=names[n]||'vuoto';e.classList.toggle('none',!names[n]);e.classList.toggle('sel',n===preset&&bank===loadedBank);e.disabled=!names[n]&&task!==1})}
+
 $('power').onclick=()=>send(OCTO,0,on?0:1);$('hold').onclick=()=>send(OCTO,5,hold?0:1);$('who').onclick=()=>send(OCTO,4,mine?0:1);$('down').onclick=()=>{oct=Math.max(1,oct-1);draw()};$('up').onclick=()=>{oct=Math.min(5,oct+1);draw()};
 {const W=[0,2,4,5,7,9,11,12],B=[[1,1],[3,2],[6,4],[8,5],[10,6]];const key=(s,c)=>{const e=document.createElement('button');e.className=c;e.setAttribute('aria-label',N[s%12]);
   e.onpointerdown=()=>{if(!on)return;e.classList.add('dn');e.n=(oct+1)*12+s;send(OCTO,6,e.n,1)};e.onpointerup=e.onpointerleave=e.onpointercancel=()=>{if(!e.classList.contains('dn'))return;e.classList.remove('dn');send(OCTO,6,e.n,0)};$('keys').append(e);return e};
  W.forEach(s=>key(s,'w'));B.forEach(([s,a])=>{const e=key(s,'b');e.style.left=`calc(${a*12.5}% - 5%)`;e.style.width='10%'})}
 function draw(){
  $('app').classList.toggle('on',on);$('power').textContent=on?'ACCESO':'SPENTO';$('power').setAttribute('aria-pressed',on);
- $('app').classList.toggle('lost',!!st&&!live());$('name').querySelector('b').textContent=F[preset][0]+(dirty?' *':'');const say=$('name').querySelector('span');say.textContent=!live()?'Collegamento perso':on?`Preset ${preset+1}`+(cpu?` · CPU ${cpu} %`:''):`Preset ${preset+1}`;say.className=live()?'':'bad';
+ $('app').classList.toggle('lost',!!st&&!live());$('name').querySelector('b').textContent=(name||'OCTO')+(dirty?' *':'');const say=$('name').querySelector('span');say.textContent=!live()?'Collegamento perso':on?`Preset ${preset+1}`+(cpu?` · CPU ${cpu} %`:''):`Preset ${preset+1}`;say.className=live()?'':'bad';
  $('info').textContent=st&&st.on===2?'Spento da solo: processore pieno':on&&st.level===1?'Processore pieno: senza delay':on&&st.level===2?'Processore pieno: due voci, senza delay':!on?'Suona nel canale 6':!mine?'Le manopole sono del mixer':'';
  [...$('tabs').children].forEach((e,p)=>{e.classList.toggle('sel',p===page);e.setAttribute('aria-pressed',p===page)});
  [...$('knobs').children].forEach((e,k)=>{const [i,n]=PAGES[page][2][k],q=(v[i]-lo(i))/(hi(i)-lo(i));e.querySelector('.n').textContent=n;const t=e.querySelector('.v');t.innerText=text(i);t.style.whiteSpace='pre-line';t.style.fontSize=i===16?'14px':i>19&&innerWidth<760?'17px':'';e.style.setProperty('--c',i<4?C[i]:i>19?C[i-20]:'var(--ink)');e.querySelector('.a').style.strokeDasharray=`${Math.max(.01,L*q)} 999`;e.querySelector('u').style.width=q*100+'%';e.classList.toggle('hot',hot===i&&Date.now()-hotAt<900);e.setAttribute('aria-label',n);e.setAttribute('aria-valuenow',v[i])});
  [...$('voices').children].forEach((e,n)=>{const s=on&&open>>n&1;e.classList.toggle('sel',!!s);e.setAttribute('aria-pressed',!!s);e.children[1].textContent=note(v[20+n],' ').split(' ')[0]});
  $('hold').textContent='HOLD';$('hold').classList.toggle('sel',hold);$('hold').setAttribute('aria-pressed',hold);$('oct').textContent='Ottava '+oct;$('who').textContent=mine?'Manopole: OCTO':'Manopole: mixer';$('who').classList.toggle('sel',mine);
- [...$('slots').children].forEach((e,n)=>e.classList.toggle('sel',n===preset));
+ list();
 }
 draw();
 

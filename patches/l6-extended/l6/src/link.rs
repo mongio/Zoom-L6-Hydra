@@ -41,8 +41,12 @@ const EFX: u8 = 0x19;
 /// A key as if pressed on the mixer: 0 scene / 1 pad, number, 1 down / 0 up.
 const KEY: u8 = 0x1a;
 /// OCTO: with nothing after, how it is; 0, off / on; 1, index, value (14 bits);
-/// 2, preset; 3, voice, down; 4, encoders to OCTO; 5, HOLD; 6, note, down; 7, page.
+/// 2, preset; 3, voice, down; 4, encoders to OCTO; 5, HOLD; 6, note, down;
+/// 7, page; 8, MIDI channel.
 const OCTO: u8 = 0x1b;
+/// Its presets: with nothing after, the names of the bank; 1, place, name: save;
+/// 2, place: empty; 3, bank.
+const PRESETS: u8 = 0x1c;
 const PAD_KEYS: u32 = 0x15;
 const SCENE_KEYS: u32 = 0x1b;
 /// A pad held from a phone that is gone is let go after this long, in ms.
@@ -397,21 +401,41 @@ unsafe fn answer(message: &[u8]) {
             }
         }
         OCTO => {
+            st.octo.wake();
             match rest {
                 [0, on] => unsafe { st.octo.turn(*on != 0) },
                 [1, index, low, high] => {
                     st.octo.set(usize::from(*index), u32::from(*low) | u32::from(*high) << 7);
                     st.octo.stale();
                 }
-                [2, preset] => st.octo.load_preset(usize::from(*preset)),
+                [2, preset] => {
+                    let _ = st.octo.load(usize::from(*preset));
+                }
                 [3, voice, down] => st.octo.voice(usize::from(*voice), *down != 0, true),
                 [4, mine] => st.octo.set_mine(*mine != 0),
-                [5, hold] => st.octo.set_hold(*hold != 0),
-                [6, note, down] => st.octo.key(u32::from(*note), *down != 0),
+                [5, hold] => {
+                    st.octo.set_hold(*hold != 0);
+                    st.octo.mark();
+                }
+                [6, note, down] => st.octo.key(u32::from(*note), if *down != 0 { 100 } else { 0 }, true),
                 [7, page] => st.octo.press_page(usize::from(*page)),
+                [8, channel] => {
+                    st.octo.set_channel(u32::from(*channel));
+                    st.octo.mark();
+                }
                 _ => {}
             }
             send(st.octo.report(Out::new(OCTO)));
+        }
+        PRESETS => {
+            st.octo.wake();
+            let result = |what: u32, result: u32| send(Out::new(PRESETS).plain(what).plain(result));
+            match rest {
+                [1, place, name @ ..] => result(1, unsafe { st.octo.save(usize::from(*place), name) }),
+                [2, place] => result(2, unsafe { st.octo.empty(usize::from(*place)) }),
+                [3, bank] => result(3, unsafe { st.octo.go(usize::from(*bank)) }),
+                _ => (0..2).for_each(|half| send(st.octo.names(half, Out::new(PRESETS).plain(0)))),
+            }
         }
         PLAY => {
             let pad = number(0);

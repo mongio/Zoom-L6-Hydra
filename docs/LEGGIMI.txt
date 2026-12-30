@@ -1,11 +1,19 @@
-L6 EXTENDED 0.6 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
+L6 EXTENDED 0.9 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
 30/12/2026 - base Zoom 1.20 - versione di prova
 
 Per ora installata su una sola L6 vera. Non è un prodotto Zoom: lo installi a tuo rischio. Non farlo a
 ridosso di una serata.
 
 
-NOVITÀ DELLA 0.6
+NOVITÀ DELLA 0.9
+- OCTO: synth drone a quattro voci nel canale 6, dal firmware della L6max.
+  Si accende dalla sua pagina, si suona con le manopole del mixer. 28 suoni
+  pronti, preset sulla microSD, MIDI. Istruzioni nella guida, capitolo 8:
+  https://mongio.github.io/Editor-Lab/l6/octo/
+- L6 Live e OCTO sono anche nelle cartelle di questo pacchetto: l'editor aperto
+  dal computer usa quelle. Dal telefono servono quelle in rete.
+
+DALLA 0.6
 - "Ferma" nell'editor ora usa il fade out del pad, come il tasto del mixer.
 
 DALLA 0.5
@@ -125,6 +133,8 @@ COSA PROVARE E DIRE A MARIO
 11. TIMELAG e SCIA: scatti o rumori? Passando con SEL mentre suoni?
 12. Il lampeggio a tempo di TAP e della spia: si legge o dà fastidio?
 13. Converti un WAV a 44,1 kHz, nei due modi: suona giusto? Quanto ci mette?
+14. OCTO: suona? Le manopole vanno alla velocità giusta? Salvi un preset e lo
+    ritrovi dopo aver spento? Rumori o tasti lenti con SCIA e un pad?
 
 
 Autore: Mario (mongio), licenza GPL-3.0-or-later.
