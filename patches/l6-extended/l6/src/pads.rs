@@ -581,6 +581,13 @@ pub unsafe fn step() {
 }
 
 impl Pads {
+    /// The editor's stop: like a button's, with the pad's fade out.
+    pub unsafe fn stop(&self, pad: u32) {
+        self.in_event.fetch_add(1, AcqRel);
+        unsafe { sound_pad_stop(pad) };
+        self.in_event.fetch_sub(1, AcqRel);
+    }
+
     /// Fade the listed pads out and wait (at most the fade plus a margin).
     pub unsafe fn fade_out_and_wait(&self, mask: u32) {
         let listed = |pad: &usize| mask & 1 << *pad != 0;

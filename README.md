@@ -1,7 +1,7 @@
 # Zoom L6 Hydra
 
 **L6 Extended**: firmware alternativo, non ufficiale, per la Zoom LiveTrak **L6** (non la L6max), con il suo editor web.
-Base: firmware Zoom 1.20. Versione 0.5, di prova: la 0.4 gira su un mixer vero, le novità della 0.5 sono provate solo in un emulatore.
+Base: firmware Zoom 1.20. Versione 0.6, di prova: installata per ora su un solo mixer vero.
 
 - **Pad per scena**: ogni scena A, B, C ha i suoi quattro campioni, con modo (anche Pausa), livello, fade in e out, mandata all'effetto.
 - **Cartella comune** `SOUND_PAD/COMUNE`: gli stessi campioni per tutti i pad.

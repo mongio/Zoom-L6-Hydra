@@ -394,7 +394,7 @@ unsafe fn answer(message: &[u8]) {
             let pad = number(0);
             if (pad as usize) < PADS && !recording() {
                 unsafe {
-                    if number(1) != 0 { sound_pad_play(pad) } else { sound_pad_stop(pad) }
+                    if number(1) != 0 { sound_pad_play(pad) } else { st.pads.stop(pad) }
                 }
             }
         }

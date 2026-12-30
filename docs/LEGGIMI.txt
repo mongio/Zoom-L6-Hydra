@@ -1,12 +1,14 @@
-L6 EXTENDED 0.5 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
+L6 EXTENDED 0.6 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
 30/12/2026 - base Zoom 1.20 - versione di prova
 
-La 0.4 gira su una L6 vera; le novità della 0.5 sono provate solo in un
-emulatore. Non è un prodotto Zoom: lo installi a tuo rischio. Non farlo a
+Per ora installata su una sola L6 vera. Non è un prodotto Zoom: lo installi a tuo rischio. Non farlo a
 ridosso di una serata.
 
 
-NOVITÀ DELLA 0.5
+NOVITÀ DELLA 0.6
+- "Ferma" nell'editor ora usa il fade out del pad, come il tasto del mixer.
+
+DALLA 0.5
 - L6 Live: pagina per telefono o tablet Android (Chrome), da usare dal vivo:
   https://mongio.github.io/Editor-Lab/l6/live/
   Mostra scena, effetto, BPM e pad; suona i pad, richiama le scene, regola

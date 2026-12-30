@@ -34,7 +34,7 @@ mod table;
 mod wire;
 
 /// Shown by the editor.
-pub const RELEASE: [u32; 2] = [0, 5];
+pub const RELEASE: [u32; 2] = [0, 6];
 
 pub const CONFIG: usize = 0x8032_ddc8;
 

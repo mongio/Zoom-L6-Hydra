@@ -1,6 +1,6 @@
-# L6 Extended 0.5: guida rapida
+# L6 Extended 0.6: guida rapida
 
-Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova: la 0.4 gira su un mixer vero, la 0.5 finora solo in un emulatore. Installala con calma, non prima di una serata.
+Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova, installata per ora su un solo mixer vero. Installala con calma, non prima di una serata.
 
 ## 1. Installare
 
@@ -15,7 +15,7 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 
 1. Collega la L6 al computer via USB e chiudi ZOOM L6 Editor.
 2. Apri `l6-editor.html`, o l'editor della L6 su [Editor Lab](https://mongio.github.io/Editor-Lab/), con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
-3. In alto deve comparire «Collegata, L6 Extended 0.5». La porta la trova da solo.
+3. In alto deve comparire «Collegata, L6 Extended 0.6». La porta la trova da solo.
 
 ![L'editor con i quattro pad della scena A](img/editor.png)
 
