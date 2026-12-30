@@ -79,7 +79,7 @@ Una scena salvata in mono e richiamata in stereo usa il vecchio valore di AUX 2 
 Pagina per telefono o tablet **Android**, con Chrome. Su iPhone e iPad non funziona.
 
 1. Collega la L6 al telefono con un cavo USB dati e tienila alimentata.
-2. Apri [L6 Live](https://mongio.github.io/Editor-Lab/l6/live/), tocca **Collega** e dai il permesso MIDI. Dal menu di Chrome puoi aggiungerla alla schermata Home.
+2. Apri [L6 Live](https://mongio.github.io/Editor-Lab/l6/live/), o premi **LIVE!** nell'editor; poi tocca **Collega** e dai il permesso MIDI. Dal menu di Chrome aggiungila alla schermata Home. Aperta una volta con internet, dopo funziona anche senza.
 3. In alto vedi scena, effetto e BPM, che lampeggiano a tempo con TIMELAG e SCIA. Con gli effetti Zoom il tempo non c'è.
 4. I pad suonano come i tasti del mixer, anche in modo Hold. A, B e C richiamano le scene già salvate; per salvarle serve il tasto del mixer.
 5. I cursori regolano TIMELAG e SCIA: trascina da dove vuoi, il valore parte da quello che c'è.

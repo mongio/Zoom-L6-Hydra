@@ -10,7 +10,8 @@ NOVITÀ DELLA 0.5
 - L6 Live: pagina per telefono o tablet Android (Chrome), da usare dal vivo:
   https://mongio.github.io/Editor-Lab/l6/live/
   Mostra scena, effetto, BPM e pad; suona i pad, richiama le scene, regola
-  TIMELAG e SCIA. Su iPhone e iPad non funziona.
+  TIMELAG e SCIA. Su iPhone e iPad non funziona. Si apre anche con LIVE!
+  nell'editor. Aperta una volta con internet, dopo va anche senza.
 - L'editor trova da solo la porta giusta, apre la microSD del mixer sul
   computer e si aggiorna quando registri su un pad.
 
