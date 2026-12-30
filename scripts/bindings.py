@@ -98,6 +98,12 @@ firmware_functions! {
     pub unsafe fn mixer_apply_aux(channel: u32, bus: u32, value: u32) at 0x8003_eee8;
     /// Ring of a panel channel for a view (4 AUX 1, 5 AUX 2, 7 PAN).
     pub unsafe fn panel_draw_ring(channel: u32, view: u32, value: u32) at 0x8003_f860;
+    /// A turned encoder: channel 0-5, view 0-8, absolute, delta, value.
+    pub unsafe fn panel_encoder(channel: u32, view: u32, absolute: u32, delta: i32, value: u32) at 0x8003_f1d8;
+    /// A MUTE button: channel, 0 from the panel, value, 1 pressed.
+    pub unsafe fn panel_mute_button(channel: u32, from: u32, value: u32, down: u32) at 0x8004_0278;
+    /// An encoder's ring: pattern 0 filled (rows 0-44) or 1 centred (0-40).
+    pub unsafe fn panel_ring_row(ring: u32, pattern: u32, row: u32) at 0x8000_7748;
     /// Mute light of a panel channel.
     pub unsafe fn panel_mute_light(channel: u32, on: u32) at 0x8000_7ad0;
     /// Light of a view button, steady (thade): 4 AUX 1, 5 AUX 2.
@@ -182,6 +188,10 @@ HOOKS = {
     "mixer_aux_mute_toggle": (0x8003ece0, 4, "Linear"),
     "mixer_aux_knob": (0x8003edb0, 4, "Linear"),
     "panel_draw_ring": (0x8003f860, 4, "Linear"),
+    "panel_encoder": (0x8003f1d8, 4, "Linear"),
+    "panel_mute_button": (0x80040278, 4, "Linear"),
+    "panel_ring_row": (0x80007748, 4, "Linear"),
+    "panel_mute_light": (0x80007ad0, 6, "Linear"),
     "editor_message": (0x800305c8, 4, "Linear"),
     "audio_block": (0x80010a48, 4, "Linear"),
     "effect_stream_step": (0x80051158, 4, "Linear"),

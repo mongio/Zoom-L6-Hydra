@@ -10,6 +10,8 @@
 //! firmware uses; thade's probes found it still on a real L6 while recording,
 //! playing, with every effect and in File Transfer Mode.
 //!
+//! panel.rs gives it the encoders and MUTE 1-4, keys.rs its keys.
+//!
 //! When the processor is not enough OCTO gives way: no delay, half the voices,
 //! off. Full means that the audio block takes too long, or that the least
 //! urgent task has not run for a while.
@@ -30,8 +32,12 @@ mod engine;
 mod factory;
 #[path = "guard.rs"]
 mod guard;
+#[path = "keys.rs"]
+mod keys;
 #[path = "math.rs"]
 mod math;
+#[path = "panel.rs"]
+mod panel;
 
 use engine::{Engine, FRAMES, LINE, Parameters, VOICES};
 use factory::FACTORY;
@@ -105,6 +111,10 @@ pub struct Octo {
     /// 1 once the sound below is a sound.
     filled: AtomicU32,
     preset: AtomicU32,
+    /// The sound is not the preset any more.
+    changed: AtomicU32,
+    keys: keys::Keys,
+    panel: panel::Panel,
     sound: [AtomicU32; SOUNDS],
     notes: [AtomicU32; VOICES],
     meter: AtomicU32,
@@ -143,6 +153,7 @@ impl Octo {
 
     /// The sound in its stored order, then the notes.
     pub fn set(&self, index: usize, to: u32) {
+        self.changed.store(1, Relaxed);
         match index.checked_sub(SOUNDS) {
             Some(n) => {
                 if let Some(cell) = self.notes.get(n) {
@@ -166,6 +177,9 @@ impl Octo {
             self.set(SOUNDS + index, u32::from(*to));
         }
         self.preset.store(n as u32, Relaxed);
+        self.changed.store(0, Relaxed);
+        self.all_sound();
+        self.stale();
         self.filled.store(1, Release);
     }
 
@@ -198,7 +212,7 @@ impl Octo {
         for (n, (to, open)) in p.note.iter_mut().zip(p.level.iter_mut()).enumerate() {
             *to = self.note(n) as f32 * 0.1;
             // The protection keeps voices 1 and 2.
-            *open = if level >= 2 && n >= 2 { 0.0 } else { self.percent(n) };
+            *open = if level >= 2 && n >= 2 || !self.gate(n) { 0.0 } else { self.percent(n) };
         }
         p
     }
@@ -312,6 +326,8 @@ impl Octo {
             self.timed.store(0, Relaxed);
             self.level.store(0, Relaxed);
         }
+        self.set_mine(true);
+        self.let_go(true);
         self.worst.store(0, Relaxed);
         self.alive.store(now(), Relaxed);
         self.quiet.store(0, Release);
@@ -320,6 +336,7 @@ impl Octo {
 
     /// Task, every 10 ms.
     pub unsafe fn step(&self) {
+        unsafe { self.panel_step() };
         let on = self.on.load(Acquire) == ON;
         if on && self.level.load(Relaxed) >= guard::OFF {
             self.on.store(GAVE_UP, Release);
@@ -368,7 +385,11 @@ impl Octo {
         for n in 0..VOICES {
             out = out.wide(self.note(n));
         }
-        out
+        out.plain(u32::from(self.mine()) | u32::from(self.hold()) << 1 | self.changed.load(Relaxed) << 2)
+            .plain(self.page().map_or(0, |page| page as u32 + 1))
+            .plain(self.sounding())
+            .plain(self.panel.hot.load(Relaxed))
+            .plain(self.panel.turns.load(Relaxed))
     }
 }
 
