@@ -7,7 +7,7 @@ use super::pads::{PADS, SCENES, keep_settings};
 use super::files::{self, ANYWHERE};
 use super::table::{self, FILE, KEEP, KEEP16, LEAVE, NAME, NONE, Slot};
 use super::wire::{LONGEST, OURS, Out, unpacked};
-use super::{RELEASE, aux_stereo, card, efx, recording, state};
+use super::{RELEASE, aux_stereo, card, efx, now, recording, state};
 use crate::rust::prelude::*;
 use core::sync::atomic::Ordering::*;
 
@@ -38,6 +38,13 @@ const CONVERT: u8 = 0x18;
 /// 2, slot, parameter, value (14 bits).
 const EFX: u8 = 0x19;
 
+/// A key as if pressed on the mixer: 0 scene / 1 pad, number, 1 down / 0 up.
+const KEY: u8 = 0x1a;
+const PAD_KEYS: u32 = 0x15;
+const SCENE_KEYS: u32 = 0x1b;
+/// A pad held from a phone that is gone is let go after this long, in ms.
+const GONE: u32 = 1500;
+
 const NOW: usize = SCENES;
 const NO_MATTER: u32 = 0x7f;
 const NO_MATTER_WIDE: u32 = 0x3fff;
@@ -56,6 +63,9 @@ const TO_CONVERT: u32 = 6;
 pub struct Link {
     buffer: [u8; 256],
     path: [u16; files::PATH],
+    /// Pads held by KEY, a bit each, and when the editor last wrote.
+    held: u32,
+    heard: u32,
 }
 
 /// A SysEx of the Editor port: its length, then its bytes from F0 to F7.
@@ -84,8 +94,37 @@ pub unsafe fn step() {
     let link = unsafe { &mut *st.link.get() };
     for _ in 0..4 {
         let Some(message) = st.queue.pop(&mut link.buffer) else { break };
+        link.heard = now();
         unsafe { answer(message) };
     }
+    let link = unsafe { &mut *st.link.get() };
+    if link.held != 0 && now().wrapping_sub(link.heard) > GONE {
+        for pad in 0..PADS as u32 {
+            unsafe { pad_key(pad, false) };
+        }
+    }
+}
+
+unsafe fn pad_key(pad: u32, down: bool) {
+    let Some(st) = state() else { return };
+    let link = unsafe { &mut *st.link.get() };
+    let held = link.held >> pad & 1 != 0;
+    if held != down {
+        link.held ^= 1 << pad;
+        unsafe { ui_event(0, u32::from(!down), PAD_KEYS + pad, 0, 0) };
+    }
+}
+
+/// Changes when a pad has another file or the folders have been read again.
+fn files_mark(st: &super::State) -> u32 {
+    let mut mark = st.files.scans.load(Relaxed);
+    for pad in 0..PADS as u32 {
+        for c in unsafe { files::letters(sound_pad_settings_path(pad)) } {
+            mark = mark.wrapping_mul(31).wrapping_add(u32::from(c));
+        }
+        mark = mark.wrapping_mul(31);
+    }
+    (mark ^ mark >> 14 ^ mark >> 28) & 0x3fff
 }
 
 fn byte(value: u8) -> u32 {
@@ -246,7 +285,8 @@ unsafe fn status() {
             out = out.plain(value);
         }
     }
-    send(out.plain(efx::kind()).plain(efx::ours()));
+    let (tempo, age) = efx::tempo();
+    send(out.plain(efx::kind()).plain(efx::ours()).wide(tempo).wide(age).wide(files_mark(st)));
 }
 
 fn send_effects() {
@@ -336,6 +376,19 @@ unsafe fn answer(message: &[u8]) {
                 _ => {}
             }
             send_effects();
+        }
+        KEY => {
+            let (index, down) = (number(1), number(2) != 0);
+            match number(0) {
+                // Down and up at once: held, a scene would be written over.
+                0 if (index as usize) < SCENES && !down => {}
+                0 if (index as usize) < SCENES => unsafe {
+                    ui_event(0, 0, SCENE_KEYS + index, 0, 0);
+                    ui_event(0, 1, SCENE_KEYS + index, 0, 0);
+                },
+                1 if (index as usize) < PADS => unsafe { pad_key(index, down) },
+                _ => {}
+            }
         }
         PLAY => {
             let pad = number(0);

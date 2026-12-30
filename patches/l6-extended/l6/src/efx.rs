@@ -204,6 +204,18 @@ pub unsafe fn restore(ours: u32) {
     unsafe { sync() };
 }
 
+/// Time of our effect in ms and how long ago its last beat was; 0 without.
+pub fn tempo() -> (u32, u32) {
+    let e = efx!((0, 0));
+    match slot_of(kind()).filter(|slot| e.is_ours(*slot)) {
+        Some(slot) => {
+            let time = e.value(slot, TIME).max(1);
+            (time, now().wrapping_sub(e.beat.load(Relaxed)) % time)
+        }
+        None => (0, 0),
+    }
+}
+
 pub fn ours() -> u32 {
     efx!(0).ours.load(Acquire)
 }

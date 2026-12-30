@@ -74,6 +74,10 @@ firmware_functions! {
     pub unsafe fn sound_pad_stop(pad: u32) at 0x8000_2d98;
     /// Stop body: 4 ms ramp of the envelope, waits, clears the state.
     pub unsafe fn sound_pad_halt(pad: u32) at 0x8001_8700;
+    /// Posts an event of the panel: kind 0 is a key, state 0 pressed / 1 let go,
+    /// then its number (pads 0x15-0x18, scenes 0x1b-0x1d). The main task acts on
+    /// it as on a finger.
+    pub unsafe fn ui_event(kind: u32, state: u32, key: u32, more: u32, last: u32) at 0x8002_1050;
     /// Pad button events (thade): event 1 press, 0 release.
     pub unsafe fn sound_pad_event(pad: u32, arg: u32, event: u32) at 0x8004_1e00;
 

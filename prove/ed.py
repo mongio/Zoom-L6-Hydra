@@ -9,7 +9,7 @@ const inp={id:'i',name:'L6 for L6 Editor Port',state:'connected'},w=v=>[v&127,v>
 const say=(c,...d)=>setTimeout(()=>inp.onmidimessage&&inp.onmidimessage({data:new Uint8Array([...O,c,...d,0xf7])}),5);
 const un=b=>{const o=[];for(let i=0;i<b.length;i+=8){const h=b[i];for(let n=0;n<7&&i+1+n<b.length;n++)o.push(b[i+1+n]|(h<<(n+1)&0x80))}return o};
 const out={id:'o',name:'L6 for L6 Editor Port',state:'connected',send(m){m=[...m];const c=m[5],d=m.slice(6,-1);if(m.some((x,i)=>i&&i<m.length-1&&x>127))throw Error('byte');if(S.busy){return}if(c!==16)S.sent.push(m.slice(5,-1));
- if(c===0)say(0,3,11,0,4);
+ if(c===0)say(0,3,11,0,5);
  if(c===16)say(16,...S.st,...S.pads,...S.al,...S.aux.flat(),S.k,S.o);
  if(c===17){S.st[[0,1,2][d[0]]]=d[1];say(16,...S.st,...S.pads,...S.al,...S.aux.flat(),S.k,S.o)}
  if(c===18){const s=S.sl[d[0]][d[1]];say(18,d[0],d[1],s.k,+(s.k!==2||F.some(f=>f[1]===s.n)),s.l,s.m,...w(s.i),...w(s.o),s.s,s.d??0,...pk(u(s.n)))}

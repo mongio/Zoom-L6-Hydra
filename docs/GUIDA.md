@@ -1,6 +1,6 @@
-# L6 Extended 0.4: guida rapida
+# L6 Extended 0.5: guida rapida
 
-Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova: finora ha girato solo in un emulatore. Installala con calma, non prima di una serata.
+Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova: la 0.4 gira su un mixer vero, la 0.5 finora solo in un emulatore. Installala con calma, non prima di una serata.
 
 ## 1. Installare
 
@@ -15,7 +15,7 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 
 1. Collega la L6 al computer via USB e chiudi ZOOM L6 Editor.
 2. Apri `l6-editor.html`, o l'editor della L6 su [Editor Lab](https://mongio.github.io/Editor-Lab/), con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
-3. In alto deve comparire «Collegata, L6 Extended 0.4».
+3. In alto deve comparire «Collegata, L6 Extended 0.5». La porta la trova da solo.
 
 ![L'editor con i quattro pad della scena A](img/editor.png)
 
@@ -26,6 +26,7 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 | `SOUND_PAD/COMUNE` | tutti i pad: è la più comoda |
 | `SOUND_PAD/PAD1` … `PAD4` | quel pad, ma li possono usare anche gli altri |
 
+- **Senza togliere la scheda:** a registratore fermo, nell'editor premi **Apri la microSD del mixer**: compare fra i dischi del computer. Copia i file, espelli il disco e premi **Ho espulso: torna al mixer**.
 - **MP3, M4A, FLAC, OGG:** nell'editor vai a «Prepara i campioni», scegli i file e copia sulla microSD i WAV che ottieni.
 - **WAV a 44,1 o 96 kHz già sulla scheda:** sceglili per un pad. L'editor propone di convertirli, con una copia o al posto dell'originale. Lavora il mixer: con i file lunghi aspetta e non spegnerlo.
 - Nomi fino a 64 lettere, 1000 file in tutto.
@@ -73,12 +74,25 @@ Anche senza computer: se tieni premuto il tasto della scena in cui sei, si salva
 
 Una scena salvata in mono e richiamata in stereo usa il vecchio valore di AUX 2 come posizione. Risalvala in stereo.
 
-## 7. Se qualcosa non va
+## 7. L6 Live, dal telefono
+
+Pagina per telefono o tablet **Android**, con Chrome. Su iPhone e iPad non funziona.
+
+1. Collega la L6 al telefono con un cavo USB dati e tienila alimentata.
+2. Apri [L6 Live](https://mongio.github.io/Editor-Lab/l6/live/), tocca **Collega** e dai il permesso MIDI. Dal menu di Chrome puoi aggiungerla alla schermata Home.
+3. In alto vedi scena, effetto e BPM, che lampeggiano a tempo con TIMELAG e SCIA. Con gli effetti Zoom il tempo non c'è.
+4. I pad suonano come i tasti del mixer, anche in modo Hold. A, B e C richiamano le scene già salvate; per salvarle serve il tasto del mixer.
+5. I cursori regolano TIMELAG e SCIA: trascina da dove vuoi, il valore parte da quello che c'è.
+6. **Blocca** la lascia come solo display: niente parte per sbaglio.
+
+![L6 Live su un telefono in orizzontale](img/live.png)
+
+## 8. Se qualcosa non va
 
 | Cosa vedi | Cosa fare |
 | --- | --- |
-| L'editor non trova la L6 | chiudi ZOOM L6 Editor, ricollega il cavo, scegli la porta in fondo alla pagina |
-| «La porta c'è, ma la L6 non risponde» | il mixer ha ancora il firmware Zoom: ripeti l'installazione |
+| L'editor non trova la L6 | chiudi ZOOM L6 Editor e L6 Live, ricollega il cavo; se non basta scegli la porta in fondo alla pagina |
+| «La L6 è collegata, ma non risponde» | il mixer ha ancora il firmware Zoom: ripeti l'installazione |
 | «Il file non è sulla scheda» | il campione è stato tolto o rinominato |
 | I pad non si modificano | il mixer sta registrando, oppure la microSD è in uso dal computer |
 | ZOOM L6 Editor mostra Room o Spring | è TIMELAG o SCIA: quell'editor non li conosce |

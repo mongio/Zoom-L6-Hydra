@@ -7,7 +7,8 @@ Cartella: 0-3 PAD1-PAD4, 4 COMUNE, 7F ovunque. Versione dei messaggi: 3 (dalla 0
 | Comando | Dal computer | Risposta |
 | --- | --- | --- |
 | `00` | – | versione messaggi (3), 0B, versione 0, 4 |
-| `10` stato | – | stereo, pad seguono, cambio, uno alla volta, scena, scene salvate, scheda + 2·registra, file mancanti, 4 pad (0 fermo 1 suona 2 pausa), 3 «insieme» delle scene, 6 × (AUX 1, AUX 2, mute), effetto (0 Hall 1 Room 2 Spring 3 Delay 4 Echo), nostri (bit 0 TIMELAG al posto di Room, bit 1 SCIA al posto di Spring) |
+| `10` stato | – | stereo, pad seguono, cambio, uno alla volta, scena, scene salvate, scheda + 2·registra, file mancanti, 4 pad (0 fermo 1 suona 2 pausa), 3 «insieme» delle scene, 6 × (AUX 1, AUX 2, mute), effetto (0 Hall 1 Room 2 Spring 3 Delay 4 Echo), nostri (bit 0 TIMELAG al posto di Room, bit 1 SCIA al posto di Spring); dalla 0.5 anche tempo in ms (14 bit, 0 = effetto Zoom), ms dall'ultima battuta (14 bit), segno (14 bit: cambia quando cambiano i pad o i file) |
+| `1A` tasto (dalla 0.5) | tipo (0 scena, 1 pad), numero, 1 giù / 0 su | nessuna. Una scena mai salvata si ignora, non si salva mai da qui. Un pad tenuto giù si lascia da solo dopo 1,5 s senza messaggi |
 | `11` opzione | 0 stereo / 1 pad seguono / 2 cambio (0 ferma 1 sfuma 2 sfuma e riparte), valore | stato |
 | `12` leggi | scena, pad | scena, pad, tipo (0 lascia 1 nessuno 2 file), trovato, livello, modo, fade in (14), fade out (14), mandata, cartella, nome UTF-16…8 |
 | `13` scrivi | scena, pad, tipo, livello, modo, fade in, fade out, mandata, cartella, nome…8 | scena, pad, esito (0 fatto 1 manca 2 formato 3 scheda 4 registra 5 non valido 6 da convertire) |

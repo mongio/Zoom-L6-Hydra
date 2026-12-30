@@ -45,6 +45,8 @@ pub struct Files {
     path: core::cell::UnsafeCell<[u16; PATH]>,
     /// Nonzero while the stock restore puts files on the pads.
     restoring: AtomicU32,
+    /// How many times the folders were read.
+    pub scans: AtomicU32,
     /// A file was added to one list only: read the folders again.
     stale: AtomicU32,
 }
@@ -131,9 +133,8 @@ pub fn find(pad: u32, wanted: u8, name: impl Iterator<Item = u16> + Clone) -> Op
 #[function_entry_hook(sound_pad_scan_folders)]
 pub unsafe fn extended_scan() {
     let done = hook_continue();
-    if state().is_none() {
-        return done;
-    }
+    let Some(st) = state() else { return done };
+    st.files.scans.fetch_add(1, Relaxed);
     unsafe {
         // Made the first time, to be filled from the computer.
         fs_create_directory(ROOT.as_ptr(), fs_directory_defaults(), 0);
