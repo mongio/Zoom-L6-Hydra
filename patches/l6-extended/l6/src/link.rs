@@ -40,6 +40,9 @@ const EFX: u8 = 0x19;
 
 /// A key as if pressed on the mixer: 0 scene / 1 pad, number, 1 down / 0 up.
 const KEY: u8 = 0x1a;
+/// OCTO: with nothing after, how it is; 0, off / on; 1, index, value (14 bits);
+/// 2, preset.
+const OCTO: u8 = 0x1b;
 const PAD_KEYS: u32 = 0x15;
 const SCENE_KEYS: u32 = 0x1b;
 /// A pad held from a phone that is gone is let go after this long, in ms.
@@ -389,6 +392,15 @@ unsafe fn answer(message: &[u8]) {
                 1 if (index as usize) < PADS => unsafe { pad_key(index, down) },
                 _ => {}
             }
+        }
+        OCTO => {
+            match rest {
+                [0, on] => unsafe { st.octo.turn(*on != 0) },
+                [1, index, low, high] => st.octo.set(usize::from(*index), u32::from(*low) | u32::from(*high) << 7),
+                [2, preset] => st.octo.load_preset(usize::from(*preset)),
+                _ => {}
+            }
+            send(st.octo.report(Out::new(OCTO)));
         }
         PLAY => {
             let pad = number(0);

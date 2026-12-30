@@ -6,6 +6,7 @@
 //! - aux.rs: AUX 1/2 as one stereo send with its own pan (the L6max Extended
 //!   way); AUX 1 + AUX 2 held 1.5 s also switches it, as in thade's firmware.
 //! - efx.rs: TIMELAG next to Room, SCIA next to Spring.
+//! - octo/: OCTO, a drone synth in channel 6 (from the L6max Extended).
 //! - link.rs, wire.rs: the editor's messages.
 //!
 //! The L6 runs its image from read-only memory: all state is one block of the
@@ -26,6 +27,8 @@ mod efx;
 mod files;
 #[path = "link.rs"]
 mod link;
+#[path = "octo/mod.rs"]
+mod octo;
 #[path = "pads.rs"]
 mod pads;
 #[path = "table.rs"]
@@ -34,7 +37,7 @@ mod table;
 mod wire;
 
 /// Shown by the editor.
-pub const RELEASE: [u32; 2] = [0, 6];
+pub const RELEASE: [u32; 2] = [0, 7];
 
 pub const CONFIG: usize = 0x8032_ddc8;
 
@@ -44,6 +47,7 @@ pub struct State {
     pub aux: aux_stereo::Aux,
     pub efx: efx::Efx,
     pub files: files::Files,
+    pub octo: octo::Octo,
     pub queue: wire::Queue,
     pub table: core::cell::UnsafeCell<table::Table>,
     pub link: core::cell::UnsafeCell<link::Link>,
@@ -139,6 +143,7 @@ unsafe extern "C" fn task(_: *mut u8) {
         unsafe {
             pads::step();
             link::step();
+            st.octo.step();
         }
     }
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L6 Extended 0.6 – Editor</title>
+<title>L6 Extended 0.7 – Editor</title>
 <!-- L6 Extended, editor per la Zoom L6. Autore: Mario (mongio), GPL-3.0-or-later. Non affiliato a ZOOM. -->
 <style>
 :root{--bg:#15171a;--panel:#1f2226;--panel2:#272b30;--line:#3a4048;--text:#e6e8eb;--dim:#a3aab3;--acc:#f0a030;--acc2:#4fb3d9;--ok:#5ec27a;--bad:#ee6a60}
@@ -89,6 +89,13 @@ body.off .live{opacity:.5}
   <div class="bar"><div class="seg" id="kinds" role="group" aria-label="Effetto"></div></div>
   <div class="fx" id="fx"></div>
 </section>
+<section class="live" id="octo" hidden>
+  <h2>OCTO, synth drone nel canale 6 <small>(prova)</small></h2>
+  <p>Suona al posto dell’ingresso del canale 6: alza la manopola 6 in LEVEL. Fader, EQ, mandate e registrazione valgono come sempre. All’accensione del mixer è sempre spento.</p>
+  <div class="bar"><button id="octoOn">Accendi OCTO</button><span id="octoState" class="state" aria-live="polite"></span></div>
+  <div class="bar"><div class="seg" id="octoPresets" role="group" aria-label="Preset di OCTO"></div></div>
+  <div class="pads" id="octoPages"></div>
+</section>
 <section>
   <h2>Campioni</h2>
   <p>I pad suonano WAV a 48 kHz, fino a 64 lettere di nome. Qui converti MP3, M4A, FLAC, OGG o altri WAV in WAV 48 kHz / 24 bit. Poi mettili sulla microSD del mixer, nella cartella <b>SOUND_PAD/COMUNE</b>: li vedono tutti i pad. I WAV già sulla scheda li converte il mixer, quando li scegli per un pad.</p>
@@ -126,7 +133,7 @@ body.off .live{opacity:.5}
 'use strict';
 const $=id=>document.getElementById(id);
 const OPEN=[0xf0,0x52,0,0,0x4d];
-const HELLO=0,STATUS=0x10,OPTION=0x11,READ=0x12,WRITE=0x13,FILES=0x14,PLAY=0x15,ALONE=0x16,AUX=0x17,CONVERT=0x18,EFX=0x19;
+const HELLO=0,STATUS=0x10,OPTION=0x11,READ=0x12,WRITE=0x13,FILES=0x14,PLAY=0x15,ALONE=0x16,AUX=0x17,CONVERT=0x18,EFX=0x19,OCTO=0x1b;
 const DIRS=['PAD1','PAD2','PAD3','PAD4','COMUNE'],ANYWHERE=127,TO_CONVERT=6;
 const FADES=[0,20,50,100,200,300,500,750,1000,1500,2000,2500,3000,4000,5000];
 const MODES=['One-shot','Loop','Hold','Pausa'];
@@ -143,7 +150,7 @@ function unpack(b){const o=[];for(let i=0;i<b.length;i+=8){const h=b[i];for(let 
 const letters=b=>{let s='';for(let i=0;i+1<b.length;i+=2)s+=String.fromCharCode(b[i]|b[i+1]<<8);return s};
 const bytes=s=>[...Array(s.length).keys()].flatMap(i=>[s.charCodeAt(i)&255,s.charCodeAt(i)>>8]);
 const wide=v=>[v&127,v>>7&127];
-function send(command,...data){if(!output)return;const m=[...OPEN,command,...data,0xf7];try{output.send(m);if(command!==STATUS)log('→',m)}catch(e){say('Errore MIDI: '+e.message,'bad')}}
+function send(command,...data){if(!output)return;const m=[...OPEN,command,...data,0xf7];try{output.send(m);if(command!==STATUS&&!(command===OCTO&&!data.length))log('→',m)}catch(e){say('Errore MIDI: '+e.message,'bad')}}
 
 // ---------------------------------------------------------------- collegamento
 async function connect(){
@@ -190,6 +197,7 @@ function poll(){
   if(alive&&Date.now()-alive>3000){off('La L6 non risponde più. È accesa e collegata?');return}
   // Con TAP il tempo cambia sul mixer.
   if(alive&&st&&oursNow()>=0&&(poll.fx=(poll.fx||0)+1)%3===0&&Date.now()-fxBusy>900)send(EFX);
+  if(alive&&hasOcto&&Date.now()-octoBusy>700)send(OCTO);
   alive?send(STATUS):poll.n=(poll.n||0)+1;
   if(!alive&&poll.n===3&&!byHand)return void seek();
   if(!alive&&poll.n%4===0){send(HELLO);if(poll.n>=8)say(MUTE,'bad')}
@@ -200,9 +208,10 @@ function got(m){
   if(sdWait&&m[0]===0xf0&&m[1]===0x52){if(m[4]===0&&m[5]===9)sdWait('ok');else if(m[4]===0x31&&m[5]===0x10)sdWait('no')}
   if(!OPEN.every((b,i)=>m[i]===b))return;
   const c=m[5],b=m.slice(6,-1);alive=Date.now();
-  if(c!==STATUS)log('←',m);
+  if(c!==STATUS&&c!==OCTO)log('←',m);
   if(c===HELLO){
     if(b[1]!==0x0b)return off('Questo editor è per la L6, non per la L6max.');
+    hasOcto=b[2]>0||b[3]>=7;octo=null;
     if(b[0]!==3)return off(`Sul mixer c\u2019è L6 Extended ${b[2]}.${b[3]}: questo editor vuole la 0.3 o più recente.`);
     if(sdUntil)sdUntil=0;document.body.classList.remove('off');say(`Collegata, L6 Extended ${b[2]}.${b[3]}`,'ok');poll.n=0;reload();send(EFX);send(STATUS);
   }else if(c===STATUS){
@@ -232,6 +241,8 @@ function got(m){
     files=partial.filter(Boolean);draw();
   }else if(c===EFX){
     fx={modes:b.slice(2,4),values:[0,1].map(s=>[...Array(8).keys()].map(i=>b[4+16*s+2*i]|b[5+16*s+2*i]<<7))};if(st){st.kind=b[0];st.ours=b[1]}draw();
+  }else if(c===OCTO&&b.length>=39){
+    const w=i=>b[i]|b[i+1]<<7;octo={on:b[0],level:b[1],total:w(2),load:w(4),worst:w(6),own:w(8),preset:b[10],v:[...b.slice(11,31),w(31),w(33),w(35),w(37)]};drawOcto();
   }else if(c===CONVERT&&converting){
     const t=converting;converting=null;
     if(b[0]!==0){notes[t.k]={text:b[0]===1||b[0]===3||b[0]===4?WHY[b[0]]:'Conversione non riuscita: c\u2019è posto sulla scheda?',bad:true};draw();return}
@@ -309,6 +320,31 @@ const panels=FX.map((f,s)=>{
   inputs.forEach((input,i)=>input.oninput=()=>{fxBusy=Date.now();if(fx)fx.values[s][i]=+input.value;const k=s+'-'+i;fxWait[k]||=setTimeout(()=>{delete fxWait[k];send(EFX,2,s,i,...wide(+input.value))},60);draw()});
   return{el,mode,inputs,outs:[...el.querySelectorAll('output')]};
 });
+// ---------------------------------------------------------------- OCTO
+let octo=null,hasOcto=false,octoBusy=0;const octoWait={};
+const NOTES=['DO','DO#','RE','RE#','MI','FA','FA#','SOL','SOL#','LA','LA#','SI'];
+const noteName=v=>{const n=Math.round(v/10),c=(v-n*10)*10;return NOTES[n%12]+(Math.floor(n/12)-1)+(c?(c>0?' +':' \u2212')+Math.abs(c):'')};
+const OCTO_PAGES=[['Voci',[[0,'Voce 1'],[1,'Voce 2'],[2,'Voce 3'],[3,'Voce 4'],[7,'Filtro'],[14,'Risonanza']]],
+  ['Note',[[20,'Intona 1'],[21,'Intona 2'],[22,'Intona 3'],[23,'Intona 4'],[19,'Glide'],[17,'Deriva']]],
+  ['Timbro',[[4,'Mod 1-2'],[5,'Mod 3-4'],[16,'Sorgente mod'],[6,'Forma'],[15,'LFO sul filtro'],[8,'Velocità LFO']]],
+  ['Tempo e spazio',[[12,'Attacco'],[13,'Rilascio'],[10,'Tempo delay'],[11,'Delay'],[9,'Distorsione'],[18,'Larghezza']]]];
+const octoText=(i,v)=>i>=20?noteName(v):i===16?['compagna','altra coppia','tutte'][v]:v+' %';
+const octoKnobs=[];
+['Drone','Battiti','Organo','Respiro','Basso','Campane','Ferro','Caos'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>send(OCTO,2,i);$('octoPresets').append(b)});
+OCTO_PAGES.forEach(([name,list])=>{const el=document.createElement('div');el.className='pad';el.innerHTML=`<div class="top"><span>${name}</span></div>`+list.map(([i,n])=>`<label>${n}<output></output><input type="range" min="${i>=20?240:0}" max="${i>=20?960:i===16?2:100}"></label>`).join('');$('octoPages').append(el);
+  const outs=el.querySelectorAll('output');el.querySelectorAll('input').forEach((input,k)=>{const i=list[k][0];octoKnobs.push({i,input,out:outs[k]});
+    input.oninput=()=>{octoBusy=Date.now();if(octo)octo.v[i]=+input.value;octoWait[i]||=setTimeout(()=>{delete octoWait[i];send(OCTO,1,i,...wide(+input.value))},50);drawOcto()}})});
+$('octoOn').onclick=()=>send(OCTO,0,octo&&octo.on===1?0:1);
+function drawOcto(){
+  const live=!!(alive&&st);set($('octo'),'hidden',!hasOcto);if(!hasOcto)return;
+  const on=live&&octo,plays=on&&octo.on===1,p=v=>(v/10).toFixed(0)+' %';
+  set($('octoOn'),'disabled',!on);set($('octoOn'),'textContent',plays?'Spegni OCTO':'Accendi OCTO');$('octoOn').classList.toggle('on',!!plays);
+  set($('octoState'),'textContent',!on?'':octo.on===2?'Si \u00e8 spento da solo: il processore del mixer era pieno. Prova con un altro effetto.':!plays?'Spento':
+    (octo.total?`Processore ${p(octo.total)} \u00b7 audio ${p(octo.load)}, massimo ${p(octo.worst)} \u00b7 OCTO ${p(octo.own)}`:'Misuro il processore\u2026')+(octo.level===1?' \u00b7 alleggerito: senza delay':octo.level===2?' \u00b7 alleggerito: due voci, senza delay':''));
+  $('octoState').className='state'+(on&&octo.on===2?' bad':plays?' ok':'');
+  [...$('octoPresets').children].forEach((b,i)=>{b.disabled=!on;b.classList.toggle('on',!!on&&octo.preset===i)});
+  octoKnobs.forEach(({i,input,out})=>{input.disabled=!on;if(!on)return;const v=octo.v[i];if(document.activeElement!==input||Date.now()-octoBusy>900)set(input,'value',String(v));set(out,'textContent',octoText(i,v))});
+}
 function drawFx(live){
   const now=live?st.kind+'-'+(oursNow()>=0?1:0):'';
   for(const b of $('kinds').children){const on=b.dataset.v===now;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!live}
@@ -340,6 +376,7 @@ function options(select,p,s){
   set(select,'value',s.kind===0?(scene===3?'':'='):s.kind===1?'':at?code(at):code(s));
 }
 function draw(){
+  drawOcto();
   const live=!!(alive&&st),free=live&&st.card&&!st.rec&&!converting;
   for(const b of $('scenes').children){const s=+b.dataset.s;b.classList.toggle('on',s===scene);b.setAttribute('aria-pressed',s===scene)}
   const now=live&&st.scene<3?'ABC'[st.scene]:'';

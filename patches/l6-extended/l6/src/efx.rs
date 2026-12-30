@@ -18,7 +18,7 @@ use crate::rust::prelude::*;
 #[path = "lastra.rs"]
 mod lastra;
 #[path = "linea.rs"]
-mod linea;
+pub mod linea;
 #[path = "math.rs"]
 mod math;
 #[path = "scia.rs"]
