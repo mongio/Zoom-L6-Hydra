@@ -7,6 +7,9 @@
 //!   way); AUX 1 + AUX 2 held 1.5 s also switches it, as in thade's firmware.
 //! - efx.rs: TIMELAG next to Room, SCIA next to Spring.
 //! - octo/: OCTO, a drone synth in channel 6 (from the L6max Extended).
+//! - filter/: a DJ's filter on each channel (from the L6max Extended), and what
+//!   the mixer says on MIDI OUT.
+//! - orbite/: ORBITE, a sequencer of six turns of tape.
 //! - link.rs, wire.rs: the editor's messages.
 //!
 //! The L6 runs its image from read-only memory: all state is one block of the
@@ -25,8 +28,12 @@ mod aux_stereo;
 mod efx;
 #[path = "files.rs"]
 mod files;
+#[path = "filter/mod.rs"]
+mod filter;
 #[path = "link.rs"]
 mod link;
+#[path = "orbite/mod.rs"]
+mod orbite;
 #[path = "octo/mod.rs"]
 mod octo;
 #[path = "pads.rs"]
@@ -37,7 +44,7 @@ mod table;
 mod wire;
 
 /// Shown by the editor.
-pub const RELEASE: [u32; 2] = [0, 9];
+pub const RELEASE: [u32; 2] = [0, 11];
 
 pub const CONFIG: usize = 0x8032_ddc8;
 
@@ -48,6 +55,8 @@ pub struct State {
     pub efx: efx::Efx,
     pub files: files::Files,
     pub octo: octo::Octo,
+    pub filter: filter::Filter,
+    pub orbite: orbite::Orbite,
     pub queue: wire::Queue,
     pub table: core::cell::UnsafeCell<table::Table>,
     pub link: core::cell::UnsafeCell<link::Link>,
@@ -143,6 +152,8 @@ unsafe extern "C" fn task(_: *mut u8) {
         unsafe {
             pads::step();
             link::step();
+            st.filter.step();
+            st.orbite.step();
             st.octo.step();
         }
     }

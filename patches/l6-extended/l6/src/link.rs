@@ -7,7 +7,7 @@ use super::pads::{PADS, SCENES, keep_settings};
 use super::files::{self, ANYWHERE};
 use super::table::{self, FILE, KEEP, KEEP16, LEAVE, NAME, NONE, Slot};
 use super::wire::{LONGEST, OURS, Out, unpacked};
-use super::{RELEASE, aux_stereo, card, efx, now, recording, state};
+use super::{RELEASE, aux_stereo, card, efx, now, recording, state, orbite};
 use crate::rust::prelude::*;
 use core::sync::atomic::Ordering::*;
 
@@ -47,6 +47,15 @@ const OCTO: u8 = 0x1b;
 /// Its presets: with nothing after, the names of the bank; 1, place, name: save;
 /// 2, place: empty; 3, bank.
 const PRESETS: u8 = 0x1c;
+/// The channels' filters: with nothing after, how they are; 0, off / on; 1,
+/// channel, knob, used; 2, how much they ring, how the knobs travel; 3, what the
+/// mixer says goes to MIDI OUT too.
+const FILTER: u8 = 0x1d;
+/// ORBITE: with nothing after, how it is; 0, stop / play; 1, turn, value, to
+/// (+ 64 where it may be below zero); 2, sky; 3, all together; 4, turn, a hand on
+/// it; 5, turn, how far by hand (14 bits, + 8192, a whole turn is 8192); 6, way,
+/// to; 7, page + 1 or 0 to close.
+const ORBITE: u8 = 0x1e;
 const PAD_KEYS: u32 = 0x15;
 const SCENE_KEYS: u32 = 0x1b;
 /// A pad held from a phone that is gone is let go after this long, in ms.
@@ -393,8 +402,8 @@ unsafe fn answer(message: &[u8]) {
                 // Down and up at once: held, a scene would be written over.
                 0 if (index as usize) < SCENES && !down => {}
                 0 if (index as usize) < SCENES => unsafe {
-                    ui_event(0, 0, SCENE_KEYS + index, 0, 0);
-                    ui_event(0, 1, SCENE_KEYS + index, 0, 0);
+                    ui_event(orbite::PLAIN, 0, SCENE_KEYS + index, 0, 0);
+                    ui_event(orbite::PLAIN, 1, SCENE_KEYS + index, 0, 0);
                 },
                 1 if (index as usize) < PADS => unsafe { pad_key(index, down) },
                 _ => {}
@@ -426,6 +435,34 @@ unsafe fn answer(message: &[u8]) {
                 _ => {}
             }
             send(st.octo.report(Out::new(OCTO)));
+        }
+        FILTER => {
+            let f = &st.filter;
+            match rest {
+                [0, on] => f.turn_on(*on != 0),
+                [1, channel, knob, used] => f.put(usize::from(*channel), u32::from(*knob), *used != 0),
+                [2, ring, travel] => f.set_ways([u32::from(*ring), u32::from(*travel), f.ways()[2]]),
+                [3, out] => f.set_ways([f.ways()[0], f.ways()[1], u32::from(*out)]),
+                _ => {}
+            }
+            send(f.report(Out::new(FILTER)));
+        }
+        ORBITE => {
+            let o = &st.orbite;
+            o.wake();
+            match rest {
+                [0, on] => o.play(*on != 0),
+                [1, orbit, index, to] => o.set_plain(usize::from(*orbit), usize::from(*index), i32::from(*to)),
+                [2, sky] => o.go_sky(usize::from(*sky)),
+                [3] => o.all_together(),
+                [4, orbit, down] => o.hand(usize::from(*orbit), *down != 0),
+                [5, orbit, low, high] => o.shift(usize::from(*orbit), (i32::from(*low) | i32::from(*high) << 7) - 8192),
+                [6, way, to] => o.set_way(usize::from(*way), u32::from(*to)),
+                [7, 0] => o.leave(),
+                [7, page] => o.press_page(usize::from(*page) - 1),
+                _ => {}
+            }
+            send(o.report(Out::new(ORBITE), &st.octo));
         }
         PRESETS => {
             st.octo.wake();

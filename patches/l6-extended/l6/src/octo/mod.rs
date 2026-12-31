@@ -37,11 +37,12 @@ mod guard;
 #[path = "keys.rs"]
 mod keys;
 #[path = "math.rs"]
-mod math;
+pub mod math;
 #[path = "panel.rs"]
-mod panel;
+pub mod panel;
 
-use engine::{Engine, FRAMES, LINE, Parameters, VOICES};
+pub use engine::VOICES;
+use engine::{Engine, FRAMES, LINE, Parameters};
 use guard::Guard;
 
 const BLOCK_POINTER: *mut u32 = 0x2001_5e10 as *mut u32;
@@ -335,7 +336,7 @@ impl Octo {
     pub unsafe fn step(&self) {
         unsafe {
             self.bank_step();
-            self.panel_step();
+            panel::step();
         }
         let on = self.on.load(Acquire) == ON;
         if on && self.level.load(Relaxed) >= guard::OFF {
@@ -365,6 +366,21 @@ impl Octo {
             let _ = self.delay.compare_exchange(2, 0, AcqRel, Acquire);
             self.total.store(0, Relaxed);
         }
+    }
+
+    pub fn is_on(&self) -> bool {
+        self.on.load(Acquire) == ON
+    }
+    /// 0 off, 1 on, 2 off by itself; and per mille of processor.
+    pub fn power(&self) -> u32 {
+        self.on.load(Relaxed)
+    }
+    pub fn total(&self) -> u32 {
+        self.total.load(Relaxed)
+    }
+    /// The voice has a level.
+    pub fn has(&self, voice: usize) -> bool {
+        self.value(voice) != 0
     }
 
     pub fn report(&self, out: Out) -> Out {

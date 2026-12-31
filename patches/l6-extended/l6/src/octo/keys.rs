@@ -40,6 +40,8 @@ pub struct Keys {
     silent: AtomicU32,
     /// Without, the voices held from MUTE and, from bit 4, from the page.
     held: AtomicU32,
+    /// The voices ORBITE has open.
+    driven: AtomicU32,
     key: [AtomicU32; VOICES],
     touched: [AtomicU32; VOICES],
     turn: AtomicU32,
@@ -107,11 +109,27 @@ impl Octo {
         if self.hold() {
             return if k.silent.load(Relaxed) >> n & 1 == 0 { 1.0 } else { 0.0 };
         }
-        if k.held.load(Relaxed) >> n & 0x11 != 0 {
+        if (k.held.load(Relaxed) | k.driven.load(Relaxed)) >> n & 0x11 != 0 {
             return 1.0;
         }
         let key = k.key.get(n).map_or(0, |key| key.load(Relaxed));
         if key & OPEN == 0 { 0.0 } else { 0.35 + 0.65 / 127.0 * (key >> 8 & 0x7f) as f32 }
+    }
+
+    /// ORBITE opens a voice on a note, in tenths of a semitone, and closes it. The
+    /// sound stays as saved: only the note in force moves.
+    pub fn drive_to(&self, n: usize, tenths: u32) {
+        if let Some(note) = self.notes.get(n) {
+            note.store(tenths.clamp(NOTE_LOW, NOTE_HIGH), Relaxed);
+            self.drive(n, true);
+        }
+    }
+    pub fn drive(&self, n: usize, open: bool) {
+        if open {
+            self.keys.driven.fetch_or(1 << n, Relaxed);
+        } else {
+            self.keys.driven.fetch_and(!(1 << n), Relaxed);
+        }
     }
 
     /// Voice `n` is playing a key.

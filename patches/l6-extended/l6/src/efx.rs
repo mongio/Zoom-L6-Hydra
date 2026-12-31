@@ -63,6 +63,7 @@ const _: () = assert!(core::mem::size_of::<timelag::TimeLag>() <= WORKSPACE_BYTE
 const _: () = assert!(core::mem::align_of::<scia::Scia>() <= 32);
 const RATE: f32 = 48_000.0;
 const FRAMES: usize = 64;
+const FASTEST_TAP: u32 = 200;
 
 /// What a scene keeps: value + 1, 0 = nothing kept.
 pub struct Kept {
@@ -89,6 +90,8 @@ pub struct Efx {
     pub scenes: [Kept; SCENES],
     /// What the lights show: 0, or 2 * (type + 1), + 1 on the beat.
     blinking: AtomicU32,
+    /// The last press of TAP, whatever the effect.
+    pressed: AtomicU32,
     /// When a beat fell: the last tap.
     beat: AtomicU32,
 }
@@ -278,6 +281,15 @@ pub unsafe fn extended_choose(number: u32, wanted: u32) {
 #[function_entry_hook(efx_tap)]
 pub unsafe fn extended_tap() {
     let Some(st) = state() else { return hook_continue() };
+    // Two presses closer than 300 BPM are one with a bad contact.
+    if now().wrapping_sub(st.efx.pressed.load(Relaxed)) < FASTEST_TAP {
+        return hook_done();
+    }
+    st.efx.pressed.store(now(), Relaxed);
+    if st.orbite.page().is_some() {
+        st.orbite.all_together();
+        return hook_done();
+    }
     let Some(slot) = slot_of(kind()).filter(|slot| st.efx.is_ours(*slot)) else { return hook_continue() };
     unsafe {
         st.efx.beat.store(now(), Relaxed);
@@ -301,6 +313,11 @@ pub unsafe fn extended_tap() {
 /// Before the stock recall, which chooses the scene's effect.
 pub fn before_recall(scene: usize) {
     let e = efx!(());
+    if unsafe { scene_saved_mask() } & 1 << scene != 0 {
+        if let Some(st) = state() {
+            st.filter.recall(scene);
+        }
+    }
     let Some(kept) = e.scenes.get(scene) else { return };
     if unsafe { scene_saved_mask() } & 1 << scene == 0 {
         return;
@@ -364,6 +381,9 @@ pub fn step() -> bool {
     }
     let remember = e.remember.swap(0, AcqRel) as usize;
     let Some(kept) = remember.checked_sub(1).and_then(|scene| e.scenes.get(scene)) else { return false };
+    if let Some(st) = state() {
+        st.filter.remember(remember - 1);
+    }
     kept.ours.store(1 + e.ours.load(Relaxed), Relaxed);
     for slot in 0..SLOTS {
         for (index, to) in kept.values[slot].iter().enumerate() {

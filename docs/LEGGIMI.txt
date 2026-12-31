@@ -1,16 +1,33 @@
-L6 EXTENDED 0.9 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
-30/12/2026 - base Zoom 1.20 - versione di prova
+L6 EXTENDED 0.11 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
+31/12/2026 - base Zoom 1.20 - versione di prova
 
 Per ora installata su una sola L6 vera. Non è un prodotto Zoom: lo installi a tuo rischio. Non farlo a
 ridosso di una serata.
 
 
-NOVITÀ DELLA 0.9
+NOVITÀ DELLA 0.11
+- ORBITE: un sequencer di sei giri di nastro, uno per manopola. Tieni premuto
+  LOW quasi un secondo, poi PLAY/STOP; LEVEL esce. Suona OCTO, i pad, i canali
+  e il MIDI OUT. ATTENZIONE: accende OCTO al posto dell'ingresso del canale 6.
+  Guida, capitolo 10. Ha la sua pagina, nella cartella orbite.
+- Filtro: di partenza risonanza media e corsa scattante.
+- Editor, L6 Live, OCTO e ORBITE si ricollegano da soli passando dall'uno
+  all'altro. Dal computer, senza rete, il browser può richiedere il permesso.
+
+DALLA 0.10
+- Filtro da DJ su ogni canale: tieni premuto FREQ quasi un secondo, la spia
+  lampeggia. Nella pagina FREQ le manopole sono il taglio e i MUTE scelgono i
+  canali. Risonanza e corsa della manopola nell'editor. Guida, capitolo 9.
+- Dal jack MIDI OUT non escono più note dei pad, manopole e cambi scena del
+  mixer. Si rimettono dall'editor, in Opzioni.
+- TAP: due colpi a meno di 200 ms contano come uno (massimo 300 BPM).
+
+DALLA 0.9
 - OCTO: synth drone a quattro voci nel canale 6, dal firmware della L6max.
   Si accende dalla sua pagina, si suona con le manopole del mixer. 28 suoni
   pronti, preset sulla microSD, MIDI. Istruzioni nella guida, capitolo 8:
   https://mongio.github.io/Editor-Lab/l6/octo/
-- L6 Live e OCTO sono anche nelle cartelle di questo pacchetto: l'editor aperto
+- L6 Live, OCTO e ORBITE sono anche nelle cartelle di questo pacchetto: l'editor aperto
   dal computer usa quelle. Dal telefono servono quelle in rete.
 
 DALLA 0.6
@@ -135,6 +152,12 @@ COSA PROVARE E DIRE A MARIO
 13. Converti un WAV a 44,1 kHz, nei due modi: suona giusto? Quanto ci mette?
 14. OCTO: suona? Le manopole vanno alla velocità giusta? Salvi un preset e lo
     ritrovi dopo aver spento? Rumori o tasti lenti con SCIA e un pad?
+15. Filtro su tutti i canali, con SCIA e OCTO accesi: rumori o tasti lenti? La
+    corsa della manopola va bene? La risonanza forte è troppa?
+16. Un synth sul MIDI OUT: i pad e le manopole non lo fanno più suonare?
+17. ORBITE: le luci si leggono? I giri girano alla velocità giusta delle
+    manopole? Rumori o tasti lenti con OCTO, SCIA e i filtri accesi?
+18. ORBITE che apre un canale con uno strumento vero: attacco e coda vanno bene?
 
 
 Autore: Mario (mongio), licenza GPL-3.0-or-later.

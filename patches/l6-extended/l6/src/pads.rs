@@ -320,6 +320,7 @@ pub unsafe fn extended_effect() {
         if st.pads.send_ready.swap(0, AcqRel) != 0 {
             st.pads.into_effect();
         }
+        unsafe { st.orbite.into_effect() };
     }
     hook_continue()
 }

@@ -1,4 +1,4 @@
-# L6 Extended 0.9: guida rapida
+# L6 Extended 0.11: guida rapida
 
 Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova, installata per ora su un solo mixer vero. Installala con calma, non prima di una serata.
 
@@ -15,7 +15,7 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 
 1. Collega la L6 al computer via USB e chiudi ZOOM L6 Editor.
 2. Apri `l6-editor.html`, o l'editor della L6 su [Editor Lab](https://mongio.github.io/Editor-Lab/), con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
-3. In alto deve comparire «Collegata, L6 Extended 0.9». La porta la trova da solo.
+3. In alto deve comparire «Collegata, L6 Extended 0.11». La porta la trova da solo.
 
 ![L'editor con i quattro pad della scena A](img/editor.png)
 
@@ -83,7 +83,7 @@ Pagina per telefono o tablet **Android**, con Chrome. Su iPhone e iPad non funzi
 3. In alto vedi scena, effetto e BPM, che lampeggiano a tempo con TIMELAG e SCIA. Con gli effetti Zoom il tempo non c'è.
 4. I pad suonano come i tasti del mixer, anche in modo Hold. A, B e C richiamano le scene già salvate; per salvarle serve il tasto del mixer.
 5. I cursori regolano TIMELAG e SCIA: trascina da dove vuoi, il valore parte da quello che c'è.
-6. Il tasto **OCTO** porta alla pagina del synth (capitolo 8).
+6. I tasti **OCTO** e **ORBITE** portano alle loro pagine (capitoli 8 e 10).
 7. **Blocca** la lascia come solo display: niente parte per sbaglio.
 
 ![L6 Live su un telefono in orizzontale](img/live.png)
@@ -111,7 +111,52 @@ Quattro voci che suonano **al posto dell'ingresso del canale 6**: fader, EQ, man
 - **MIDI** da MIDI IN o dalla porta Mixer Control, canale 8 (si cambia nella pagina dei preset): note, pedale, pitch bend, Program Change, CC 20-27 e 102-117.
 - Se il processore è pieno OCTO toglie il delay, poi due voci, poi si spegne da solo.
 
-## 9. Se qualcosa non va
+## 9. Filtro dei canali
+
+Un filtro da DJ per ogni canale. All'accensione del mixer è sempre spento.
+
+1. **Tieni premuto FREQ** quasi un secondo: i filtri si accendono, la spia di FREQ lampeggia finché restano accesi, in qualunque pagina. Stesso gesto per spegnerli.
+2. Nella pagina FREQ premi i **MUTE** dei canali da filtrare: spia accesa, il canale ha il filtro. La prima volta non ce l'ha nessuno.
+3. Gira la manopola del canale. Al centro il filtro non c'è e la manopola si ferma; a sinistra toglie gli alti, fino al silenzio; a destra toglie i bassi.
+
+Da sapere:
+
+- Nelle altre pagine manopole e MUTE sono quelli di sempre e i filtri continuano a lavorare. Per cambiare la frequenza dei medi spegni i filtri.
+- Nell'editor, alla voce «Filtro dei canali», scegli la **risonanza** (leggera, media, forte; di partenza media) e la **corsa della manopola** (normale, rapida, scattante; di partenza scattante).
+- Canali e tagli si salvano con la scena, tenendo premuto il suo tasto. Le scene non accendono né spengono i filtri.
+- Il filtro sta prima dell'EQ, vale anche per OCTO nel canale 6 e si sente nella registrazione MASTER. Le tracce dei singoli canali restano senza.
+
+**MIDI OUT:** dal jack non escono più le note dei pad, le manopole e i cambi scena del mixer, che facevano suonare o cambiare suono al synth collegato. Al computer via USB arrivano sempre. Se li vuoi anche lì: editor, Opzioni, «Comandi del mixer su MIDI OUT».
+
+**TAP:** due colpi a meno di 200 ms contano come uno, quindi il massimo è 300 BPM.
+
+## 10. ORBITE, sei giri di nastro
+
+Un sequencer senza passi né griglia. Ogni manopola è un giro di nastro: una luce corre nel suo cerchio e quando passa **in alto** succede qualcosa. I giri sono lunghi diversi, quindi l'insieme non si ripete quasi mai.
+
+1. **Tieni premuto LOW** quasi un secondo: le manopole diventano i sei giri.
+2. **PLAY/STOP** li fa partire e li ferma.
+3. **LEVEL** ridà tutto al mixer. ORBITE continua a suonare: per fermarlo rientra e premi PLAY/STOP.
+
+| Tasto | Cosa fa la manopola |
+| --- | --- |
+| PAN | il giro: al centro fermo, a destra avanti, a sinistra all'indietro; da un minuto a un quarto di secondo |
+| EFX | cosa succede: nota, pad, apre il canale, muove il filtro, lancio nell'effetto |
+| AUX 1 | che nota, che pad, oppure quanto |
+| AUX 2 | quanto dura, da 50 ms a 25 secondi |
+| HIGH | colpi per giro, da 1 a 9 |
+| MID | caso: da sempre uguale a imprevedibile |
+| LOW | attrazione: a destra i giri si attirano fino a cadere insieme, a sinistra scappano l'uno dall'altro |
+
+- **MUTE:** un tocco spegne o accende il giro; tenuto lo ferma come una mano sulla bobina. La spia si spegne un attimo a ogni colpo.
+- **TAP** li riporta tutti in alto. **SCENE A, B e C** sono tre serie di giri, già pronte da cambiare. Si salvano da sole sulla microSD. FREQ resta ai filtri.
+- **Il giro lavora sul suo canale.** «Apre il canale» lo tiene chiuso e lo apre a ogni passaggio; «muove il filtro» lo apre e lo richiude col filtro; «lancio» lo manda nell'effetto interno, anche con il livello a zero. A ORBITE fermo i canali tornano normali.
+- **Le note** vanno a OCTO e a MIDI OUT, canale 1. OCTO si accende da solo quando premi PLAY e **prende il posto dell'ingresso del canale 6**: se quell'ingresso ti serve, nella pagina scegli solo MIDI OUT.
+- **La pagina** [L6 ORBITE](https://mongio.github.io/Editor-Lab/l6/orbite/) (o **ORBITE** nell'editor e in L6 Live) mostra le orbite: puoi afferrare un punto col dito e girarlo. In Opzioni ci sono 30 scale, la tonica, dove vanno le note e il canale MIDI. Si prova anche senza mixer.
+
+![La pagina di ORBITE su un telefono](img/orbite.png)
+
+## 11. Se qualcosa non va
 
 | Cosa vedi | Cosa fare |
 | --- | --- |

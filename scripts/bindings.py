@@ -122,6 +122,11 @@ firmware_functions! {
     /// Output stage of the audio code (0x202263e8 once copied): sums done,
     /// output gains and limiters still to come.
     pub unsafe fn dsp_output_stage() at 0x800b_0ff0;
+    /// The audio code's mixer (0x20224b98 once copied): pads and inputs are in
+    /// their planes, EQ and gains still to come.
+    pub unsafe fn dsp_mixer() at 0x800a_f7a0;
+    /// Bytes to MIDI OUT: `route` 0 from the computer, 1 the mixer's own.
+    pub unsafe fn din_send(data: *const u8, length: u32, route: u32) at 0x8003_15b8;
     /// Effects: the type in force (0 Hall ... 4 Echo) and its two parameters;
     /// a choice (0: the next, 1: by number); the choice carried out; lights.
     pub unsafe fn mixer_efx_type(bus: u32) -> u32, at 0x8000_6148;
@@ -143,6 +148,7 @@ firmware_functions! {
 
 firmware_symbols! {
     pub dsp_output_stage_runtime at 0x2022_63e8;
+    pub dsp_mixer_runtime at 0x2022_4b98;
 }
 
 firmware_variables! {
@@ -197,6 +203,9 @@ HOOKS = {
     "effect_stream_step": (0x80051158, 4, "Linear"),
     "efx_choose": (0x8003f758, 4, "Linear"),
     "efx_tap": (0x800403d0, 4, "Linear"),
+    "ui_event": (0x80021050, 4, "Linear"),
+    "din_send": (0x800315b8, 4, "Linear"),
+    "dsp_mixer": (0x800af7a0, 10, "AbsoluteLinear(crate::firmware::dsp_mixer_runtime::ADDRESS)"),
     "dsp_output_stage": (0x800b0ff0, 10, "AbsoluteLinear(crate::firmware::dsp_output_stage_runtime::ADDRESS)"),
 }
 
