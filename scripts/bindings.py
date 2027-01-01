@@ -125,6 +125,10 @@ firmware_functions! {
     /// The audio code's mixer (0x20224b98 once copied): pads and inputs are in
     /// their planes, EQ and gains still to come.
     pub unsafe fn dsp_mixer() at 0x800a_f7a0;
+    /// Bytes of a serial port that have come: port 1 is MIDI IN.
+    pub unsafe fn uart_read(to: *mut u8, port: u32, length: u32, count: *mut u32) at 0x8003_3ea8;
+    /// Coefficients of a filter: 8 high shelf, 9 low shelf, 10 bell.
+    pub unsafe fn dsp_eq_design(out: *mut f32, kind: u32, hz: f32, db: f32, zero: f32, q: f32) at 0x8001_f010;
     /// Bytes to MIDI OUT: `route` 0 from the computer, 1 the mixer's own.
     pub unsafe fn din_send(data: *const u8, length: u32, route: u32) at 0x8003_15b8;
     /// Effects: the type in force (0 Hall ... 4 Echo) and its two parameters;
@@ -203,6 +207,7 @@ HOOKS = {
     "effect_stream_step": (0x80051158, 4, "Linear"),
     "efx_choose": (0x8003f758, 4, "Linear"),
     "efx_tap": (0x800403d0, 4, "Linear"),
+    "uart_read": (0x80033ea8, 4, "Linear"),
     "ui_event": (0x80021050, 4, "Linear"),
     "din_send": (0x800315b8, 4, "Linear"),
     "dsp_mixer": (0x800af7a0, 10, "AbsoluteLinear(crate::firmware::dsp_mixer_runtime::ADDRESS)"),

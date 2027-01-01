@@ -7,7 +7,7 @@
 
 use super::pads::{CHANGE_FADE, CHANGE_RESTART, MAX_FADE_MS, PADS, SCENES, apply_level, keep_settings, save_stock_settings, wait_assignments};
 use super::files::{self, ANYWHERE, COMMON};
-use super::{card, efx, now, recording, state, orbite};
+use super::{card, efx, lfo, now, orbite, recording, state};
 use crate::rust::prelude::*;
 use core::sync::atomic::Ordering::*;
 
@@ -22,7 +22,7 @@ pub const LEAVE: u8 = 0;
 pub const NONE: u8 = 1;
 pub const FILE: u8 = 2;
 
-const HEADER: &[u8] = b"# L6 Extended - pad per scena. A1..C4 = scena A-C, pad 1-4: cartella/file (COMUNE, PAD1-PAD4). '-' = non cambiare, vuoto = senza campione. L = livello 0-59, M = modo 0 one-shot 1 loop 2 hold 3 pausa, I/O = fade in/out 0-5000 ms, E = mandata EFX 0-100 %. A U=1 = scena A con i pad uno alla volta. T/S = TIMELAG e SCIA, V = quali sono al posto di Room e Spring, M = scelta con SEL; F = filtro dei canali 1-6, 64 aperto, +128 acceso, W = risonanza, corsa, mixer su MIDI OUT; X Y Z 1-6 = i giri di ORBITE, + 100; N = adesso\r\n";
+const HEADER: &[u8] = b"# L6 Extended - pad per scena. A1..C4 = scena A-C, pad 1-4: cartella/file (COMUNE, PAD1-PAD4). '-' = non cambiare, vuoto = senza campione. L = livello 0-59, M = modo 0 one-shot 1 loop 2 hold 3 pausa, I/O = fade in/out 0-5000 ms, E = mandata EFX 0-100 %. A U=1 = scena A con i pad uno alla volta. T/S = TIMELAG e SCIA, V = quali sono al posto di Room e Spring, M = scelta con SEL; F = filtro dei canali 1-6, 64 aperto, +128 acceso, W = risonanza, corsa, mixer su MIDI OUT; X Y Z 1-6 = i giri di ORBITE, + 100; L = i sei LFO, B = battuta in ms; N = adesso\r\n";
 
 pub const fn utf16<const N: usize>(text: &[u8]) -> [u16; N] {
     let mut out = [0u16; N];
@@ -80,7 +80,7 @@ impl Slot {
     }
 }
 
-const FILE_ROOM: usize = 5120;
+const FILE_ROOM: usize = 6144;
 
 pub struct Table {
     slots: [[Slot; PADS]; SCENES],
@@ -236,6 +236,12 @@ fn read_effects(now_ours: &mut u32, scene: u8, key: u8, rest: &[u8]) {
             }
         }
         (b'F', _) => st.filter.read((scene.wrapping_sub(b'A') as usize, scene == b'N'), numbers(rest)),
+        (b'L', _) => st.lfo.read(if scene == b'N' { lfo::NOW } else { scene.wrapping_sub(b'A') as usize }, numbers(rest)),
+        (b'B', _) => {
+            if let Some(Some(ms)) = numbers(rest).next() {
+                st.lfo.keep_beat(ms);
+            }
+        }
         (b'O', _) => st.orbite.read_ways(numbers(rest)),
         (b'W', _) => st.filter.read_ways(numbers(rest)),
         _ => {
@@ -280,9 +286,16 @@ fn write_effects(out: &mut Writer) {
             line(b'A' + scene as u8, b'F', &mut st.filter.knobs(Some(scene)));
         }
     }
+    line(b'N', b'B', &mut [st.lfo.beat()].into_iter());
+    for set in 0..lfo::SETS {
+        if let Some(mut values) = st.lfo.kept(set) {
+            line(if set == lfo::NOW { b'N' } else { b'A' + set as u8 }, b'L', &mut values);
+        }
+    }
     if st.orbite.awake() {
         line(b'N', b'O', &mut st.orbite.kept_ways());
         for sky in 0..orbite::SKIES {
+            line(b'X' + sky as u8, b'K', &mut st.orbite.kept_voice(sky));
             for orbit in 0..orbite::ORBITS {
                 line(b'X' + sky as u8, b'1' + orbit as u8, &mut st.orbite.kept(sky, orbit));
             }
@@ -345,8 +358,13 @@ pub unsafe fn load() {
                     *alone = on - b'0';
                 }
             }
-            [scene, b' ', key @ (b'T' | b'S' | b'V' | b'M' | b'F' | b'W' | b'O'), b'=', rest @ ..] => {
+            [scene, b' ', key @ (b'T' | b'S' | b'V' | b'M' | b'F' | b'W' | b'O' | b'L' | b'B'), b'=', rest @ ..] => {
                 read_effects(&mut t.now_ours, *scene, *key, rest);
+            }
+            [sky @ b'X'..=b'Z', b' ', b'K', b'=', rest @ ..] => {
+                if let Some(st) = state() {
+                    st.orbite.read_voice(usize::from(sky - b'X'), numbers(rest));
+                }
             }
             [sky @ b'X'..=b'Z', b' ', orbit @ b'1'..=b'6', b'=', rest @ ..] => {
                 if let Some(st) = state() {

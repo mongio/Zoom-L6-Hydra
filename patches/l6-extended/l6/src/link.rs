@@ -7,7 +7,7 @@ use super::pads::{PADS, SCENES, keep_settings};
 use super::files::{self, ANYWHERE};
 use super::table::{self, FILE, KEEP, KEEP16, LEAVE, NAME, NONE, Slot};
 use super::wire::{LONGEST, OURS, Out, unpacked};
-use super::{RELEASE, aux_stereo, card, efx, now, recording, state, orbite};
+use super::{RELEASE, aux_stereo, card, efx, now, recording, state, lfo, orbite};
 use crate::rust::prelude::*;
 use core::sync::atomic::Ordering::*;
 
@@ -56,6 +56,9 @@ const FILTER: u8 = 0x1d;
 /// it; 5, turn, how far by hand (14 bits, + 8192, a whole turn is 8192); 6, way,
 /// to; 7, page + 1 or 0 to close.
 const ORBITE: u8 = 0x1e;
+/// The LFOs. Set 0-2 the scenes, 3 now. 0, set: how they are; 1, set, LFO, value,
+/// to; 2, set, set: copied; 3, ms of a beat (14 bits); 4, page of the mixer.
+const LFOS: u8 = 0x1f;
 const PAD_KEYS: u32 = 0x15;
 const SCENE_KEYS: u32 = 0x1b;
 /// A pad held from a phone that is gone is let go after this long, in ms.
@@ -447,6 +450,23 @@ unsafe fn answer(message: &[u8]) {
             }
             send(f.report(Out::new(FILTER)));
         }
+        LFOS => {
+            let l = &st.lfo;
+            l.wake();
+            let set = match rest {
+                [0, set] | [1, set, ..] => usize::from(*set),
+                [2, _, to] => usize::from(*to),
+                _ => lfo::NOW,
+            };
+            match rest {
+                [1, set, n, index, to] => l.set(usize::from(*set), usize::from(*n), usize::from(*index), u32::from(*to)),
+                [2, from, to] => l.copy(usize::from(*from), usize::from(*to)),
+                [3, low, high] => l.set_beat(u32::from(*low) | u32::from(*high) << 7),
+                [4, page] => l.open(u32::from(*page)),
+                _ => {}
+            }
+            send(l.report(Out::new(LFOS), set));
+        }
         ORBITE => {
             let o = &st.orbite;
             o.wake();
@@ -458,6 +478,7 @@ unsafe fn answer(message: &[u8]) {
                 [4, orbit, down] => o.hand(usize::from(*orbit), *down != 0),
                 [5, orbit, low, high] => o.shift(usize::from(*orbit), (i32::from(*low) | i32::from(*high) << 7) - 8192),
                 [6, way, to] => o.set_way(usize::from(*way), u32::from(*to)),
+                [8, index, to] => o.set_voice(usize::from(*index), u32::from(*to)),
                 [7, 0] => o.leave(),
                 [7, page] => o.press_page(usize::from(*page) - 1),
                 _ => {}

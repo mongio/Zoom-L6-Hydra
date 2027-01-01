@@ -9,6 +9,7 @@
 //! - octo/: OCTO, a drone synth in channel 6 (from the L6max Extended).
 //! - filter/: a DJ's filter on each channel (from the L6max Extended), and what
 //!   the mixer says on MIDI OUT.
+//! - lfo/: six LFOs.
 //! - orbite/: ORBITE, a sequencer of six turns of tape.
 //! - link.rs, wire.rs: the editor's messages.
 //!
@@ -30,6 +31,8 @@ mod efx;
 mod files;
 #[path = "filter/mod.rs"]
 mod filter;
+#[path = "lfo/mod.rs"]
+mod lfo;
 #[path = "link.rs"]
 mod link;
 #[path = "orbite/mod.rs"]
@@ -44,7 +47,7 @@ mod table;
 mod wire;
 
 /// Shown by the editor.
-pub const RELEASE: [u32; 2] = [0, 11];
+pub const RELEASE: [u32; 2] = [0, 12];
 
 pub const CONFIG: usize = 0x8032_ddc8;
 
@@ -57,6 +60,7 @@ pub struct State {
     pub octo: octo::Octo,
     pub filter: filter::Filter,
     pub orbite: orbite::Orbite,
+    pub lfo: lfo::Lfos,
     pub queue: wire::Queue,
     pub table: core::cell::UnsafeCell<table::Table>,
     pub link: core::cell::UnsafeCell<link::Link>,
@@ -154,6 +158,7 @@ unsafe extern "C" fn task(_: *mut u8) {
             link::step();
             st.filter.step();
             st.orbite.step();
+            st.lfo.step();
             st.octo.step();
         }
     }

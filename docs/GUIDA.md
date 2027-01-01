@@ -1,6 +1,8 @@
-# L6 Extended 0.11: guida rapida
+# L6 Extended 0.12: il manuale
 
-Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). È una versione di prova, installata per ora su un solo mixer vero. Installala con calma, non prima di una serata.
+Firmware non ufficiale per la Zoom LiveTrak **L6** (non per la L6max). Provato su un mixer vero. Installalo con calma, non prima di una serata.
+
+**Hai fretta?** Tutti i gesti sul mixer stanno nel capitolo 12, «Tutte le scorciatoie».
 
 ## 1. Installare
 
@@ -15,9 +17,9 @@ Per tornare al firmware Zoom rifai gli stessi passi con il file originale. ZOOM 
 
 1. Collega la L6 al computer via USB e chiudi ZOOM L6 Editor.
 2. Apri `l6-editor.html`, o l'editor della L6 su [Editor Lab](https://mongio.github.io/Editor-Lab/), con **Chrome** o **Edge**, premi **Connetti** e dai il permesso MIDI.
-3. In alto deve comparire «Collegata, L6 Extended 0.11». La porta la trova da solo.
+3. In alto deve comparire «Collegata, L6 Extended 0.12». La porta la trova da solo.
 
-![L'editor con i quattro pad della scena A](img/editor.png)
+![L'editor con i quattro pad](img/editor.png)
 
 ## 3. Mettere i campioni sulla scheda
 
@@ -147,16 +149,120 @@ Un sequencer senza passi né griglia. Ogni manopola è un giro di nastro: una lu
 | HIGH | colpi per giro, da 1 a 9 |
 | MID | caso: da sempre uguale a imprevedibile |
 | LOW | attrazione: a destra i giri si attirano fino a cadere insieme, a sinistra scappano l'uno dall'altro |
+| AUX 1 premuto ancora | la **voce**, qui sotto |
 
 - **MUTE:** un tocco spegne o accende il giro; tenuto lo ferma come una mano sulla bobina. La spia si spegne un attimo a ogni colpo.
 - **TAP** li riporta tutti in alto. **SCENE A, B e C** sono tre serie di giri, già pronte da cambiare. Si salvano da sole sulla microSD. FREQ resta ai filtri.
 - **Il giro lavora sul suo canale.** «Apre il canale» lo tiene chiuso e lo apre a ogni passaggio; «muove il filtro» lo apre e lo richiude col filtro; «lancio» lo manda nell'effetto interno, anche con il livello a zero. A ORBITE fermo i canali tornano normali.
-- **Le note** vanno a OCTO e a MIDI OUT, canale 1. OCTO si accende da solo quando premi PLAY e **prende il posto dell'ingresso del canale 6**: se quell'ingresso ti serve, nella pagina scegli solo MIDI OUT.
+- **Le note** le suona la voce di ORBITE, nel canale 6 insieme a quello che ci è collegato, e vanno anche a MIDI OUT, canale 1. Se OCTO è acceso le suona lui, al posto dell'ingresso del canale 6. Nella pagina puoi scegliere solo il mixer o solo MIDI OUT.
 - **La pagina** [L6 ORBITE](https://mongio.github.io/Editor-Lab/l6/orbite/) (o **ORBITE** nell'editor e in L6 Live) mostra le orbite: puoi afferrare un punto col dito e girarlo. In Opzioni ci sono 30 scale, la tonica, dove vanno le note e il canale MIDI. Si prova anche senza mixer.
 
 ![La pagina di ORBITE su un telefono](img/orbite.png)
 
-## 11. Se qualcosa non va
+**La voce.** In AUX 1 premi di nuovo AUX 1: la spia lampeggia e ogni manopola è un comando del suono. Vale per tutti e sei i giri e cambia con la serie A, B o C.
+
+| Manopola | Comando | Da sinistra a destra |
+| --- | --- | --- |
+| 1 | MATERIA | legno, vetro, campana, gong, con tutto quello che sta in mezzo |
+| 2 | TOCCO | martelletto, feltro, soffio, archetto |
+| 3 | CODA | più corta o più lunga della durata del giro; al centro è quella |
+| 4 | LUCE | scura, naturale al centro, chiara |
+| 5 | FEDELTÀ | da sei risonanze pulite al suono completo, che pesa di più sul processore |
+| 6 | USURA | nastro che ondeggia, si scurisce e satura |
+
+Tutti e sei si possono muovere con gli LFO (capitolo 11). Con il MUTE tenuto, il suono di quel giro resta sospeso.
+
+## 11. LFO, il mixer che si muove da solo
+
+Sei onde che spostano manopole al posto tuo, attorno al punto in cui le hai lasciate. Spegnendo un LFO tutto torna esattamente dov'era.
+
+1. **Tieni premuto HIGH** quasi un secondo: la spia HIGH lampeggia e le manopole diventano i sei LFO.
+2. **MUTE** accende e spegne l'LFO di quella manopola. Di partenza ognuno muove il PAN del suo canale.
+3. **Le manopole** regolano la **profondità**. Un tocco breve su **HIGH** passa alla **velocità**, un altro torna indietro.
+4. Un qualunque altro tasto di pagina (PAN, LEVEL…) chiude. Gli LFO continuano.
+
+Il resto si sceglie nell'editor, sezione **LFO**:
+
+| Voce | Cosa puoi scegliere |
+| --- | --- |
+| Muove | un canale, il MASTER, TIMELAG, SCIA o la voce di ORBITE |
+| Che cosa | pan, livello, AUX, mandata EFX, filtro, equalizzatore; su TIMELAG, SCIA e ORBITE i loro comandi |
+| Forma | seno, triangolo, rampa su, rampa giù, quadra, a caso |
+| A tempo | libera, oppure da 1/16 a 8 battute, anche terzine e puntati |
+
+![La sezione LFO dell'editor](img/lfo.png)
+
+- **Livello e mandate** scendono soltanto da dove li hai messi: un LFO non alza mai il volume. Con la manopola a zero non si sente niente.
+- **Giro: MASTER e AUX** porta il canale in tondo fra quattro casse: due sul MASTER e due sull'AUX stereo, che deve essere acceso. Profondità al 100 % e forma «rampa su» per un giro completo e regolare. Se il suono va a zig-zag, scambia i cavi di AUX 1 e AUX 2.
+- **Filtro** vuole il filtro acceso su quel canale (capitolo 9).
+- **Il tempo** viene da TAP o dalla casella BPM. Se arriva un clock MIDI, dal jack MIDI IN o dal computer, comanda quello.
+- **Scene:** gli LFO si salvano con la scena, tenendo premuto il suo tasto. Dall'editor puoi anche copiarli da una scena all'altra.
+- Con ORBITE aperto HIGH serve a ORBITE: per gli LFO premi prima LEVEL.
+
+## 12. Tutte le scorciatoie
+
+«Tenuto» vuol dire circa un secondo, dove non c'è scritto altro.
+
+**Da qualunque pagina**
+
+| Gesto | Cosa fa |
+| --- | --- |
+| **LOW** tenuto | apre ORBITE |
+| **HIGH** tenuto | apre e chiude la pagina LFO (non con ORBITE aperto) |
+| **FREQ** tenuto | accende e spegne i filtri |
+| **AUX 1 + AUX 2** tenuti 1,5 s | AUX stereo o mono |
+| **LEVEL** tenuto, con OCTO acceso | manopole al mixer o a OCTO |
+| **SEL** | Hall, Room, TIMELAG, Spring, SCIA, Delay, Echo |
+| **TAP** | tempo di TIMELAG, SCIA e LFO |
+| **SCENE** breve | richiama mixer, pad, effetto, filtri e LFO |
+| **SCENE** tenuto | li salva |
+| **REC + pad** | registra su quel pad |
+| **Pad** in modo Pausa, tenuto | si ferma e torna all'inizio |
+
+**ORBITE aperto**
+
+| Gesto | Cosa fa |
+| --- | --- |
+| **PLAY/STOP** | fa partire e ferma i giri |
+| **TAP** | tutti in alto insieme |
+| **SCENE A, B, C** | le tre serie di giri |
+| **MUTE** breve | giro acceso o spento |
+| **MUTE** tenuto | ferma il giro con la mano, il suono resta sospeso |
+| **PAN, EFX, AUX 1, AUX 2** | giro, cosa fa, nota o quanto, durata |
+| **HIGH, MID, LOW** | colpi, caso, attrazione |
+| **AUX 1** ancora | la voce: materia, tocco, coda, luce, fedeltà, usura |
+| **FREQ** | la pagina dei filtri; PAN torna ai giri |
+| **LEVEL** | esce, ORBITE continua |
+
+**Pagina LFO (la spia HIGH lampeggia)**
+
+| Gesto | Cosa fa |
+| --- | --- |
+| **Manopole** | profondità, oppure velocità |
+| **HIGH** breve | passa da profondità a velocità |
+| **MUTE** | LFO acceso o spento |
+| **Un altro tasto di pagina** | esce, gli LFO continuano |
+
+**Filtri accesi (la spia FREQ lampeggia)**
+
+| Gesto | Cosa fa |
+| --- | --- |
+| **FREQ** breve | la pagina dei filtri |
+| **Manopole** | al centro niente, a sinistra toglie gli alti, a destra i bassi |
+| **MUTE** | filtro del canale sì o no |
+
+**OCTO acceso**
+
+| Gesto | Cosa fa |
+| --- | --- |
+| **PAN, EFX, AUX 1, AUX 2** | le sue quattro pagine (capitolo 8) |
+| **MUTE 1-4** | le quattro voci |
+
+**Installazione:** a mixer spento, **PLAY/STOP** tenuto e poi **POWER**.
+
+**Spie:** HIGH lampeggia = pagina LFO. FREQ = filtri accesi. AUX 1 e AUX 2 insieme per un attimo = AUX stereo acceso. AUX 1 da sola = voce di ORBITE. TAP = tempo degli echi.
+
+## 13. Se qualcosa non va
 
 | Cosa vedi | Cosa fare |
 | --- | --- |

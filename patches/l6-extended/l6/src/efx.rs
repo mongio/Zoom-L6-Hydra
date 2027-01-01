@@ -88,6 +88,8 @@ pub struct Efx {
     /// Scene + 1 to be remembered.
     remember: AtomicU32,
     pub scenes: [Kept; SCENES],
+    /// What the LFOs add, in thousandths of a value's range.
+    moves: [[core::sync::atomic::AtomicI32; PARAMETERS]; SLOTS],
     /// What the lights show: 0, or 2 * (type + 1), + 1 on the beat.
     blinking: AtomicU32,
     /// The last press of TAP, whatever the effect.
@@ -128,6 +130,30 @@ impl Efx {
         match self.values.get(slot).and_then(|v| v.get(index)).map_or(0, |v| v.load(Relaxed)) {
             0 => first,
             kept => kept - 1,
+        }
+    }
+
+    /// As it is heard: with what the LFOs add. Switches stay as set.
+    fn moved(&self, slot: usize, index: usize) -> u32 {
+        let value = self.value(slot, index);
+        let by = self.moves.get(slot).and_then(|m| m.get(index)).map_or(0, |m| m.load(Relaxed));
+        let Some([low, high, _]) = RANGES.get(slot).and_then(|r| r.get(index)).copied() else { return value };
+        if by == 0 || high - low < 2 {
+            return value;
+        }
+        (value as i32 + by * i32::from(high - low) / 1000).clamp(i32::from(low), i32::from(high)) as u32
+    }
+
+    /// From the LFOs, every step.
+    pub fn set_moves(&self, moves: &[[i32; PARAMETERS]; SLOTS]) {
+        for (slot, (cells, moves)) in self.moves.iter().zip(moves).enumerate() {
+            let mut new = false;
+            for (cell, to) in cells.iter().zip(moves) {
+                new |= cell.swap(*to, Relaxed) != *to;
+            }
+            if new {
+                self.changed.fetch_or(1 << slot, Release);
+            }
         }
     }
 
@@ -290,6 +316,7 @@ pub unsafe fn extended_tap() {
         st.orbite.all_together();
         return hook_done();
     }
+    st.lfo.tapped();
     let Some(slot) = slot_of(kind()).filter(|slot| st.efx.is_ours(*slot)) else { return hook_continue() };
     unsafe {
         st.efx.beat.store(now(), Relaxed);
@@ -316,6 +343,7 @@ pub fn before_recall(scene: usize) {
     if unsafe { scene_saved_mask() } & 1 << scene != 0 {
         if let Some(st) = state() {
             st.filter.recall(scene);
+            st.lfo.recall(scene);
         }
     }
     let Some(kept) = e.scenes.get(scene) else { return };
@@ -383,6 +411,7 @@ pub fn step() -> bool {
     let Some(kept) = remember.checked_sub(1).and_then(|scene| e.scenes.get(scene)) else { return false };
     if let Some(st) = state() {
         st.filter.remember(remember - 1);
+        st.lfo.remember(remember - 1);
     }
     kept.ours.store(1 + e.ours.load(Relaxed), Relaxed);
     for slot in 0..SLOTS {
@@ -422,7 +451,7 @@ fn part(value: u32) -> f32 {
 }
 
 fn timelag_values(e: &Efx) -> timelag::Parameters {
-    let v = |index| e.value(0, index);
+    let v = |index| e.moved(0, index);
     timelag::Parameters {
         time_ms: v(0) as f32,
         feedback: part(v(1)),
@@ -436,7 +465,7 @@ fn timelag_values(e: &Efx) -> timelag::Parameters {
 }
 
 fn scia_values(e: &Efx) -> scia::Parameters {
-    let v = |index| e.value(1, index);
+    let v = |index| e.moved(1, index);
     scia::Parameters {
         time_ms: v(0) as f32,
         feedback: part(v(1)),

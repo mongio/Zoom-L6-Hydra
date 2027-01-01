@@ -68,6 +68,7 @@ enum Owner {
     Octo(usize),
     Filter,
     Orbite(usize),
+    Lfo(usize),
 }
 
 impl Owner {
@@ -76,6 +77,7 @@ impl Owner {
             Self::Octo(page) => page as u32 + 1,
             Self::Filter => 5,
             Self::Orbite(page) => page as u32 + 6,
+            Self::Lfo(page) => page as u32 + 14,
         }
     }
     /// Mute buttons that are its.
@@ -92,6 +94,9 @@ impl Owner {
 fn owner(st: &State) -> Option<Owner> {
     if let Some(page) = st.orbite.page() {
         return Some(Owner::Orbite(page));
+    }
+    if let Some(page) = st.lfo.page() {
+        return Some(Owner::Lfo(page));
     }
     match st.octo.page() {
         Some(page) => Some(Owner::Octo(page)),
@@ -112,6 +117,10 @@ impl Octo {
     }
     pub fn set_mine(&self, mine: bool) {
         self.panel.given.store(u32::from(!mine), Release);
+    }
+    /// The encoders are the mixer's now.
+    pub fn encoders_free(&self) -> bool {
+        self.panel.active.load(Relaxed) == 0
     }
     pub fn stale(&self) {
         self.panel.stale.store(1, Release);
@@ -218,7 +227,7 @@ pub unsafe fn step() {
                     }
                 }
                 // It draws them itself.
-                Some(Owner::Orbite(_)) => {}
+                Some(Owner::Orbite(_) | Owner::Lfo(_)) => {}
                 Some(Owner::Filter) => draw(ring, 1, st.filter.row(ring)),
                 None => {
                     let stock = p.ring[ring].load(Relaxed);
@@ -233,6 +242,7 @@ pub unsafe fn step() {
         Some(Owner::Octo(_)) => o.sounding(),
         Some(Owner::Filter) => st.filter.lights(),
         Some(Owner::Orbite(_)) => st.orbite.lamps(),
+        Some(Owner::Lfo(_)) => st.lfo.lamps(),
         None => 0,
     };
     let was = p.lit.swap(ours, AcqRel);
@@ -256,6 +266,7 @@ pub unsafe fn octo_encoder(channel: u32, view: u32, absolute: u32, delta: i32, v
             let encoder = channel as usize;
             match owner(st) {
                 Some(Owner::Octo(page)) if delta != 0 => st.octo.turned(page, encoder, delta),
+                Some(Owner::Lfo(page)) if delta != 0 => st.lfo.turned(page, encoder, delta),
                 Some(Owner::Orbite(page)) if delta != 0 => st.orbite.turned(page, encoder, delta),
                 Some(Owner::Filter) if delta != 0 => {
                     st.filter.turn(encoder, delta);
@@ -278,6 +289,7 @@ pub unsafe fn octo_mute(channel: u32, from: u32, value: u32, down: u32) {
         let owner = owner(st);
         if from == 0 && n < Owner::mutes(owner.map_or(0, Owner::number)) {
             match owner {
+                Some(Owner::Lfo(_)) if down == 1 => st.lfo.mute_button(n),
                 Some(Owner::Orbite(_)) => st.orbite.mute_button(n, down == 1),
                 Some(Owner::Filter) if down == 1 => st.filter.mute_button(n),
                 Some(Owner::Octo(_)) => st.octo.voice(n, down == 1, false),
@@ -293,6 +305,9 @@ pub unsafe fn octo_mute(channel: u32, from: u32, value: u32, down: u32) {
 pub unsafe fn octo_ring(ring: u32, pattern: u32, row: u32) {
     if ring & MINE != 0 {
         return hook_continue(ring & 0xff, pattern, row);
+    }
+    if let Some(st) = state() {
+        st.lfo.ring_drawn(ring as usize);
     }
     if let Some(p) = state().map(|st| &st.octo.panel) {
         if let Some(stock) = p.ring.get(ring as usize) {

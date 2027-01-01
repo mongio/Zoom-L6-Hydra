@@ -5,6 +5,10 @@
 //! keeps it still. TAP brings all to the top, PLAY/STOP and the scenes' buttons
 //! are its own. LEVEL gives everything back to the mixer, and it goes on.
 //!
+//! Its notes are played by OCTO if it is on, else by a voice of its own
+//! (voice.rs), heard in channel 6 together with what comes in there. AUX 1
+//! pressed again is the voice's page.
+//!
 //! The turns run with the audio. What they do to a channel is done there, on the
 //! mixer's input planes; notes for MIDI OUT and pads wait for the task.
 //!
@@ -21,6 +25,10 @@ use crate::rust::prelude::*;
 
 #[path = "engine.rs"]
 mod engine;
+#[path = "voice.rs"]
+mod voice;
+pub use voice::KNOBS;
+use voice::{LIGHT, TAIL, Voices};
 use engine::{Burst, DOES, GATE, HITS, LENGTH, LIMITS, NOTE, ON, Orbit, PAD, PULL, SCALES, SPEED, SWEEP, THROW, Turns, VALUE, VALUES, pitch, seconds};
 
 pub const ORBITS: usize = 6;
@@ -32,6 +40,12 @@ const BLOCK: f32 = FRAMES as f32 / 48_000.0;
 const VIEWS: [u8; 7] = [7, 6, 4, 5, 0, 2, 3];
 const PAGES: [usize; 7] = [SPEED, DOES, VALUE, LENGTH, HITS, engine::LUCK, PULL];
 const VIEW_LEVEL: u8 = 8;
+/// The voice's page, over the one of AUX 1.
+const VOICE: usize = PAGES.len();
+const VIEW_VOICE: u8 = 4;
+const BLINK_MS: u32 = 250;
+/// Of the three skies: glass, wood, a bowed gong.
+const FIRST_VOICE: [[u32; KNOBS]; SKIES] = [[52, 10, 64, 64, 110, 12], [8, 4, 56, 70, 90, 0], [118, 120, 84, 50, 127, 40]];
 const KEY_VIEW: u32 = 12;
 const KEY_LOW: u32 = 15;
 const KEY_PAN: u32 = 19;
@@ -103,6 +117,12 @@ struct Audio {
     idle: bool,
 }
 
+/// The audio's alone, before the mixer.
+struct Sound {
+    voices: Voices<ORBITS>,
+    out: [[f32; FRAMES]; 2],
+}
+
 const QUEUE: usize = 32;
 
 /// Starts as zeros; `wake` puts the first values.
@@ -132,6 +152,17 @@ pub struct Orbite {
     throw_ready: AtomicU32,
     thrown: UnsafeCell<[f32; FRAMES]>,
     audio: UnsafeCell<Audio>,
+    /// The voice: its values in each sky, what the LFOs add, notes on their way
+    /// (pitch, length, 1 over all), turns to be hushed.
+    voice: [[AtomicU32; KNOBS]; SKIES],
+    voice_moves: [AtomicI32; KNOBS],
+    struck: [AtomicU32; ORBITS],
+    damped: AtomicU32,
+    sounds: AtomicU32,
+    voices: UnsafeCell<Sound>,
+    /// AUX 1 is the voice's page; the button's light.
+    voice_page: AtomicU32,
+    lit: AtomicU32,
     // The task's.
     pad_until: [AtomicU32; PADS],
     asked: AtomicU32,
@@ -164,6 +195,11 @@ impl Orbite {
                 for (to, from) in values.iter().zip(first) {
                     to.store(*from, Relaxed);
                 }
+            }
+        }
+        for (values, first) in self.voice.iter().zip(&FIRST_VOICE) {
+            for (to, from) in values.iter().zip(first) {
+                to.store(*from, Relaxed);
             }
         }
         for (to, from) in self.ways.iter().zip(FIRST_WAYS) {
@@ -220,6 +256,30 @@ impl Orbite {
         table::changed();
     }
 
+    fn knob(&self, index: usize) -> u32 {
+        self.voice.get(self.sky()).and_then(|v| v.get(index)).map_or(0, |v| v.load(Relaxed))
+    }
+
+    /// With what the LFOs add.
+    fn knob_now(&self, index: usize) -> u32 {
+        let by = self.voice_moves.get(index).map_or(0, |m| m.load(Relaxed));
+        (self.knob(index) as i32 + by).clamp(0, 127) as u32
+    }
+
+    pub fn set_voice(&self, index: usize, to: u32) {
+        if let Some(cell) = self.voice.get(self.sky()).and_then(|v| v.get(index)) {
+            cell.store(to.min(127), Relaxed);
+            table::changed();
+        }
+    }
+
+    /// From the LFOs, every step.
+    pub fn set_moves(&self, moves: &[f32; KNOBS]) {
+        for (cell, by) in self.voice_moves.iter().zip(moves) {
+            cell.store(*by as i32, Relaxed);
+        }
+    }
+
     pub fn go_sky(&self, sky: usize) {
         if sky < SKIES && sky != self.sky() {
             self.sky.store(sky as u32, Release);
@@ -260,6 +320,65 @@ impl Orbite {
     }
 
     // ------------------------------------------------------------------- audio
+
+    /// Over the words of channel 6, before the stock block. False if silent.
+    pub unsafe fn sing(&self, words: [*mut i32; 2], level: u32) -> bool {
+        if self.awake.load(Acquire) == 0 {
+            return false;
+        }
+        let sound = unsafe { &mut *self.voices.get() };
+        let voices = &mut sound.voices;
+        let damped = self.damped.swap(0, AcqRel);
+        for n in 0..ORBITS {
+            if damped >> n & 1 != 0 {
+                voices.damp(n);
+            }
+            let struck = self.struck.get(n).map_or(0, |s| s.swap(0, AcqRel));
+            if struck != 0 {
+                voices.strike(n, struck & 0x7ff, seconds((struck >> 11 & 0x7f) as i32), 1.0);
+            }
+        }
+        // When the processor is full: fewer resonators, then none.
+        let parts = match level {
+            0 => 12,
+            1 => 6,
+            2 => 4,
+            _ => {
+                voices.stop();
+                0
+            }
+        };
+        let knobs = core::array::from_fn(|n| self.knob_now(n) as f32 * (1.0 / 127.0));
+        let held = self.held.load(Relaxed) | self.held_there.load(Relaxed);
+        let [left, right] = &mut sound.out;
+        let sounds = voices.render(&knobs, held, parts, left, right);
+        if sounds {
+            for (words, sound) in words.into_iter().zip(&sound.out) {
+                for (i, x) in sound.iter().enumerate() {
+                    unsafe {
+                        let word = words.add(i);
+                        word.write(word.read().saturating_add((x * 2_147_483_648.0) as i32));
+                    }
+                }
+            }
+        }
+        self.sounds.store(u32::from(sounds), Relaxed);
+        sounds
+    }
+
+    /// OCTO has the notes now.
+    pub unsafe fn hush(&self) {
+        if self.sounds.swap(0, Relaxed) != 0 {
+            unsafe { (*self.voices.get()).voices.stop() };
+        }
+    }
+
+    /// A note for the voice.
+    fn strike(&self, orbit: usize, a: &Orbit, tenths: u32) {
+        if let Some(cell) = self.struck.get(orbit) {
+            cell.store(tenths & 0x7ff | (a[LENGTH] as u32 & 0x7f) << 11 | 1 << 31, Release);
+        }
+    }
 
     fn push(&self, kind: u32, orbit: usize, number: u32) {
         let put = self.put.load(Relaxed);
@@ -313,6 +432,9 @@ impl Orbite {
                         octo.drive_to(voice, tenths);
                         mine.voice = voice as u32 + 1;
                     }
+                }
+                if to & TO_OCTO != 0 && !octo.is_on() {
+                    self.strike(orbit, a, tenths);
                 }
                 if to & TO_MIDI != 0 {
                     let note = (tenths + 5) / 10;
@@ -395,6 +517,7 @@ impl Orbite {
             *was = does;
             if hushed {
                 burst.stop();
+                self.damped.fetch_or(1 << n, Release);
             }
             if note.left > 0.0 {
                 note.left -= BLOCK;
@@ -502,18 +625,14 @@ impl Orbite {
         if self.heard.load(Relaxed) != 0 && time.wrapping_sub(self.heard.load(Relaxed)) > 3000 {
             self.heard.store(0, Relaxed);
         }
-        // OCTO comes on with the first notes for it, once each start: whoever puts
-        // it out meanwhile is right.
-        if self.playing() && self.asked.load(Relaxed) == 0 {
-            let notes = (0..ORBITS).any(|n| self.value(n, ON) != 0 && self.value(n, DOES) == NOTE as i32);
-            if notes && self.way(1) & TO_OCTO != 0 {
-                self.asked.store(1, Relaxed);
-                if !st.octo.is_on() {
-                    unsafe { st.octo.turn(true) };
-                }
-                st.octo.set_hold(false);
-            }
+        // OCTO's voices wait for the notes; its own voice has channel 6 ready from
+        // when the page opens.
+        if self.playing() && self.asked.swap(1, Relaxed) == 0 && st.octo.is_on() && self.way(1) & TO_OCTO != 0 {
+            st.octo.set_hold(false);
         }
+        let wanted = self.playing() || self.open.load(Relaxed) != 0 || self.sounds.load(Relaxed) != 0;
+        unsafe { st.octo.lend(wanted && self.way(1) & TO_OCTO != 0) };
+        self.blink(time);
         if self.open.load(Relaxed) != 0 && self.page().is_some() {
             self.draw(time);
         }
@@ -568,11 +687,16 @@ impl Orbite {
 
     /// The page of the lit button, if it is open.
     pub fn page(&self) -> Option<usize> {
-        if self.open.load(Acquire) == 0 { None } else { VIEWS.iter().position(|v| *v == view()) }
+        if self.open.load(Acquire) == 0 {
+            return None;
+        }
+        let here = view();
+        if here == VIEW_VOICE && self.voice_page.load(Relaxed) != 0 { Some(VOICE) } else { VIEWS.iter().position(|v| *v == here) }
     }
 
     pub fn open(&self, on: bool) {
         if on && self.open.load(Relaxed) == 0 {
+            self.voice_page.store(0, Relaxed);
             self.open.store(1, Release);
             self.press(KEY_PAN);
         } else if !on {
@@ -583,7 +707,9 @@ impl Orbite {
 
     /// From the page: as if the button of one of the pages were pressed.
     pub fn press_page(&self, page: usize) {
-        if let Some(view) = VIEWS.get(page) {
+        let view = if page == VOICE + 1 { Some(&VIEW_VOICE) } else { VIEWS.get(page) };
+        if let Some(view) = view {
+            self.voice_page.store(u32::from(page == VOICE + 1), Relaxed);
             self.open.store(1, Release);
             self.press(KEY_VIEW + u32::from(*view));
         }
@@ -641,6 +767,11 @@ impl Orbite {
         if self.page().is_none() {
             return false;
         }
+        if down && (KEY_VIEW..=KEY_VIEW + u32::from(VIEW_LEVEL)).contains(&key) {
+            // AUX 1 again: how the notes sound, and back.
+            let again = key == KEY_VIEW + u32::from(VIEW_VOICE) && view() == VIEW_VOICE;
+            self.voice_page.store(u32::from(again && self.voice_page.load(Relaxed) == 0), Relaxed);
+        }
         match key {
             KEY_PLAY => {
                 if down {
@@ -670,6 +801,16 @@ impl Orbite {
     }
 
     pub fn turned(&self, page: usize, orbit: usize, delta: i32) {
+        if page == VOICE {
+            let was = self.knob(orbit) as i32;
+            let fast = !(-1..=1).contains(&delta);
+            let to = (was + if fast { delta.clamp(-40, 40) * 2 } else { delta }).clamp(0, 127);
+            let middle = matches!(orbit, TAIL | LIGHT) && (was - 64) * (to - 64) < 0;
+            self.set_voice(orbit, if middle { 64 } else { to as u32 });
+            self.hot.store(orbit as u32, Relaxed);
+            self.turned.fetch_add(1, Relaxed);
+            return;
+        }
         let Some(&index) = PAGES.get(page) else { return };
         let was = self.value(orbit, index);
         let to = if matches!(index, DOES | HITS) {
@@ -700,6 +841,17 @@ impl Orbite {
         })
     }
 
+    /// AUX 1 blinks on the voice's page.
+    fn blink(&self, time: u32) {
+        let here = self.page() == Some(VOICE);
+        let want = if here { 2 + time / BLINK_MS % 2 + 4 * (1 + time / 100 % 8) } else { 0 };
+        let was = self.lit.swap(want, Relaxed);
+        if want != was {
+            let lit = if want != 0 { want & 1 != 0 } else { view() == VIEW_VOICE };
+            unsafe { panel_select_light(u32::from(VIEW_VOICE), u32::from(lit)) };
+        }
+    }
+
     /// The rings: on the first page the turns themselves, elsewhere the values.
     fn draw(&self, _time: u32) {
         let Some(page) = self.page() else { return };
@@ -710,9 +862,19 @@ impl Orbite {
                     *light = level;
                 }
             };
-            let index = PAGES.get(page).copied().unwrap_or(0);
+            let index = PAGES.get(page).copied().unwrap_or(VALUES);
             let value = self.value(n, index);
             match index {
+                // The voice's, as the LFOs move them.
+                VALUES => {
+                    let value = self.knob_now(n) as i32;
+                    if matches!(n, TAIL | LIGHT) {
+                        let far = ((value - 64) * 4 + 31 * (value - 64).signum()) / 63;
+                        (far.min(0)..=far.max(0)).for_each(|at| lit(4 + at, 16));
+                    } else {
+                        (0..=(value * 8 + 63) / 127).for_each(|at| lit(at, 16));
+                    }
+                }
                 SPEED => {
                     // The top is the light in the middle.
                     let place = |at: u32| ((at + 0x2000 & 0x3fff) * 8 + 0x2000 >> 14) as i32;
@@ -756,6 +918,20 @@ impl Orbite {
         orbit.into_iter().flatten().map(|v| (v.load(Relaxed) + 100) as u32)
     }
 
+    pub fn read_voice(&self, sky: usize, values: impl Iterator<Item = Option<u32>>) {
+        self.wake();
+        let Some(voice) = self.voice.get(sky) else { return };
+        for (to, value) in voice.iter().zip(values) {
+            if let Some(value) = value {
+                to.store(value.min(127), Relaxed);
+            }
+        }
+    }
+
+    pub fn kept_voice(&self, sky: usize) -> impl Iterator<Item = u32> + '_ {
+        self.voice.get(sky).into_iter().flatten().map(|v| v.load(Relaxed))
+    }
+
     pub fn read_ways(&self, values: impl Iterator<Item = Option<u32>>) {
         self.wake();
         for (n, value) in values.take(WAYS + 1).enumerate() {
@@ -778,7 +954,10 @@ impl Orbite {
     pub fn report(&self, out: Out, octo: &octo::Octo) -> Out {
         let mut out = out
             .plain(u32::from(self.playing()))
-            .plain(self.open.load(Relaxed) * (1 + self.page().unwrap_or(7) as u32))
+            .plain(self.open.load(Relaxed) * match self.page() {
+                Some(VOICE) => 9,
+                page => 1 + page.unwrap_or(7) as u32,
+            })
             .plain(self.sky() as u32);
         for n in 0..WAYS {
             out = out.plain(self.way(n));
@@ -797,6 +976,13 @@ impl Orbite {
                 out = out.plain((self.value(n, index) + if matches!(index, SPEED | PULL) { 64 } else { 0 }) as u32);
             }
         }
+        // The voice: its values, then as they are with the LFOs.
+        for n in 0..KNOBS {
+            out = out.plain(self.knob(n));
+        }
+        for n in 0..KNOBS {
+            out = out.plain(self.knob_now(n));
+        }
         out
     }
 }
@@ -806,6 +992,7 @@ impl Orbite {
 pub unsafe fn orbite_key(kind: u32, up: u32, key: u32, more: u32, last: u32) {
     if kind & PLAIN == 0 && kind == 0 {
         if let Some(st) = state() {
+            st.lfo.key(up == 0, key);
             if st.orbite.key(up == 0, key) {
                 return hook_done();
             }

@@ -1,15 +1,30 @@
-L6 EXTENDED 0.11 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
-31/12/2026 - base Zoom 1.20 - versione di prova
+L6 EXTENDED 0.12 - firmware NON ufficiale per Zoom LiveTrak L6 (NON per la L6max)
+1/1/2027 - base Zoom 1.20
 
-Per ora installata su una sola L6 vera. Non è un prodotto Zoom: lo installi a tuo rischio. Non farlo a
+Provata su una L6 vera. Non è un prodotto Zoom: lo installi a tuo rischio. Non farlo a
 ridosso di una serata.
 
 
-NOVITÀ DELLA 0.11
+TUTTE LE SCORCIATOIE sono nel manuale, capitolo 12:
+https://mongio.github.io/Editor-Lab/l6/manuale/
+
+
+NOVITÀ DELLA 0.12
+- Sei LFO che muovono il mixer da soli: pan, livello, AUX, mandata EFX,
+  filtro, equalizzatore, MASTER, parametri di TIMELAG e SCIA. Tieni premuto
+  HIGH quasi un secondo: manopole = profondità, MUTE = acceso o spento, HIGH
+  breve = velocità. Tutto il resto nell'editor. Liberi o a tempo di TAP o del
+  clock MIDI, salvati nelle scene. Manuale, capitolo 11.
+- ORBITE ha la sua voce: legno, vetro, campana, gong, suonati con martelletto,
+  feltro, soffio o archetto. Sta nel canale 6 insieme all'ingresso e non
+  accende più OCTO: se OCTO è già acceso le note le suona lui. Comandi: AUX 1
+  premuto due volte, o VOCE nella pagina. Anche gli LFO la muovono. Capitolo 10.
+
+DALLA 0.11
 - ORBITE: un sequencer di sei giri di nastro, uno per manopola. Tieni premuto
   LOW quasi un secondo, poi PLAY/STOP; LEVEL esce. Suona OCTO, i pad, i canali
-  e il MIDI OUT. ATTENZIONE: accende OCTO al posto dell'ingresso del canale 6.
-  Guida, capitolo 10. Ha la sua pagina, nella cartella orbite.
+  e il MIDI OUT.
+  Manuale, capitolo 10. Ha la sua pagina, nella cartella orbite.
 - Filtro: di partenza risonanza media e corsa scattante.
 - Editor, L6 Live, OCTO e ORBITE si ricollegano da soli passando dall'uno
   all'altro. Dal computer, senza rete, il browser può richiedere il permesso.
@@ -17,7 +32,7 @@ NOVITÀ DELLA 0.11
 DALLA 0.10
 - Filtro da DJ su ogni canale: tieni premuto FREQ quasi un secondo, la spia
   lampeggia. Nella pagina FREQ le manopole sono il taglio e i MUTE scelgono i
-  canali. Risonanza e corsa della manopola nell'editor. Guida, capitolo 9.
+  canali. Risonanza e corsa della manopola nell'editor. Manuale, capitolo 9.
 - Dal jack MIDI OUT non escono più note dei pad, manopole e cambi scena del
   mixer. Si rimettono dall'editor, in Opzioni.
 - TAP: due colpi a meno di 200 ms contano come uno (massimo 300 BPM).
@@ -25,7 +40,7 @@ DALLA 0.10
 DALLA 0.9
 - OCTO: synth drone a quattro voci nel canale 6, dal firmware della L6max.
   Si accende dalla sua pagina, si suona con le manopole del mixer. 28 suoni
-  pronti, preset sulla microSD, MIDI. Istruzioni nella guida, capitolo 8:
+  pronti, preset sulla microSD, MIDI. Istruzioni nel manuale, capitolo 8:
   https://mongio.github.io/Editor-Lab/l6/octo/
 - L6 Live, OCTO e ORBITE sono anche nelle cartelle di questo pacchetto: l'editor aperto
   dal computer usa quelle. Dal telefono servono quelle in rete.
@@ -131,33 +146,9 @@ AUX STEREO
   vecchio valore di AUX 2 come posizione. Risalvala in stereo.
 
 
-COSA PROVARE E DIRE A MARIO
- 1. Si accende e registra come prima?
- 2. L'editor si collega e mostra i file dei pad?
- 3. Pad diversi in A, B, C; cambio scena anche mentre un pad suona.
- 4. Modo Pausa, fade, "uno alla volta".
- 5. Mandata EFX di un pad: si sente nell'effetto?
- 6. AUX stereo in cuffia o in un pedale: sinistra e destra giuste, posizione,
-    mute, ritorno in mono.
- 7. Spegni e riaccendi: restano AUX stereo, scene e pad?
-    Restano anche i pad con file di COMUNE?
-    E l'effetto scelto con la scena?
- 8. Rumori, scatti o blocchi mentre registri con tutto acceso.
- 9. File Transfer Mode di ZOOM L6 Editor: entra, copia un file in COMUNE, esci:
-    l'editor lo vede?
-10. L6 Live: si collega dal telefono? I pad rispondono subito? Il lampo va a
-    tempo?
-11. TIMELAG e SCIA: scatti o rumori? Passando con SEL mentre suoni?
-12. Il lampeggio a tempo di TAP e della spia: si legge o dà fastidio?
-13. Converti un WAV a 44,1 kHz, nei due modi: suona giusto? Quanto ci mette?
-14. OCTO: suona? Le manopole vanno alla velocità giusta? Salvi un preset e lo
-    ritrovi dopo aver spento? Rumori o tasti lenti con SCIA e un pad?
-15. Filtro su tutti i canali, con SCIA e OCTO accesi: rumori o tasti lenti? La
-    corsa della manopola va bene? La risonanza forte è troppa?
-16. Un synth sul MIDI OUT: i pad e le manopole non lo fanno più suonare?
-17. ORBITE: le luci si leggono? I giri girano alla velocità giusta delle
-    manopole? Rumori o tasti lenti con OCTO, SCIA e i filtri accesi?
-18. ORBITE che apre un canale con uno strumento vero: attacco e coda vanno bene?
+SE QUALCOSA NON VA
+Manuale, capitolo 13. Poi, in fondo all'editor, apri "Porte MIDI e registro",
+premi "Copia il registro" e mandalo a Mario.
 
 
 Autore: Mario (mongio), licenza GPL-3.0-or-later.

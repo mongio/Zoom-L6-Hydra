@@ -104,6 +104,8 @@ struct Audio {
 /// Starts as zeros.
 pub struct Octo {
     on: AtomicU32,
+    /// ORBITE's voice plays through here when OCTO is off.
+    lent: AtomicU32,
     /// The pointer is ours.
     placed: AtomicU32,
     /// The block has nothing more to play.
@@ -306,13 +308,37 @@ impl Octo {
             return;
         }
         self.wake();
+        if !unsafe { self.prepare() } {
+            return;
+        }
+        self.set_mine(true);
+        self.let_go(true);
+        self.worst.store(0, Relaxed);
+        self.alive.store(now(), Relaxed);
+        self.quiet.store(0, Release);
+        self.on.store(ON, Release);
+    }
+
+    /// Task: ORBITE's voice wants channel 6, or not any more.
+    pub unsafe fn lend(&self, wanted: bool) {
+        if !wanted {
+            self.lent.store(0, Release);
+        } else if self.lent.load(Relaxed) == 0 && unsafe { self.prepare() } {
+            self.alive.store(now(), Relaxed);
+            self.quiet.store(0, Release);
+            self.lent.store(1, Release);
+        }
+    }
+
+    /// The meter runs and the block starts from nothing.
+    unsafe fn prepare(&self) -> bool {
         if self.meter.load(Relaxed) == 0 {
             unsafe {
                 DEMCR.write_volatile(DEMCR.read_volatile() | 1 << 24);
                 DWT_LAR.write_volatile(0xc5ac_ce55);
                 DWT_CTRL.write_volatile(DWT_CTRL.read_volatile() | 1);
                 if spawn_task(meter, c"L6Meter", 256, core::ptr::null_mut(), 1).is_err() {
-                    return;
+                    return false;
                 }
             }
             self.meter.store(1, Relaxed);
@@ -324,12 +350,7 @@ impl Octo {
             self.timed.store(0, Relaxed);
             self.level.store(0, Relaxed);
         }
-        self.set_mine(true);
-        self.let_go(true);
-        self.worst.store(0, Relaxed);
-        self.alive.store(now(), Relaxed);
-        self.quiet.store(0, Release);
-        self.on.store(ON, Release);
+        true
     }
 
     /// Task, every 10 ms.
@@ -342,7 +363,8 @@ impl Octo {
         if on && self.level.load(Relaxed) >= guard::OFF {
             self.on.store(GAVE_UP, Release);
         }
-        if !on && self.placed.load(Relaxed) == 0 {
+        let lent = self.lent.load(Acquire) != 0;
+        if !on && !lent && self.placed.load(Relaxed) == 0 {
             return;
         }
         if self.delay.load(Acquire) == 0 {
@@ -351,7 +373,7 @@ impl Octo {
         }
         let now_there = unsafe { BLOCK_POINTER.read_volatile() };
         let ours = octo_block as *const () as usize as u32 | 1;
-        if on {
+        if on || lent {
             // Also when the stock audio was set up again.
             if now_there == STOCK_BLOCK {
                 self.placed.store(1, Release);
@@ -425,12 +447,17 @@ unsafe extern "C" fn octo_block() {
     let level = audio.guard.level;
     // Not before the blocks were timed: nothing would protect the mixer.
     let on = o.on.load(Acquire) == ON && o.timed.load(Relaxed) == 2 && level < guard::OFF;
-    let sounds = unsafe { o.synth(audio, on, level) };
+    let mut sounds = unsafe { o.synth(audio, on, level) };
+    if o.on.load(Acquire) == ON {
+        unsafe { st.orbite.hush() };
+    } else if o.timed.load(Relaxed) == 2 {
+        sounds |= unsafe { st.orbite.sing(LANES.map(|l| l as *mut i32), level) };
+    }
     let middle = cycles();
     unsafe { stock() };
     let end = cycles();
     o.measure(audio, start, middle, end, sounds);
-    if !sounds && o.on.load(Acquire) != ON {
+    if !sounds && o.on.load(Acquire) != ON && o.lent.load(Acquire) == 0 {
         o.quiet.store(1, Release);
     }
 }

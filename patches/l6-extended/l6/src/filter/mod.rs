@@ -197,7 +197,7 @@ impl Filter {
     // ------------------------------------------------------------------- audio
 
     /// `swept`: the channels ORBITE moves the filter of, place + 1 or 0.
-    unsafe fn block(&self, swept: [u32; CHANNELS]) {
+    unsafe fn block(&self, swept: [u32; CHANNELS], offset: impl Fn(usize) -> f32) {
         let on = self.on.load(Relaxed) != 0;
         if !on && swept == [0; CHANNELS] && self.busy.load(Relaxed) == 0 {
             return;
@@ -212,7 +212,7 @@ impl Filter {
             let knob = self.knob(n);
             let sweep = swept.get(n).copied().unwrap_or(0);
             let wanted = on && knob & USED != 0 || sweep != 0;
-            let at = if sweep != 0 { sweep - 1 } else { knob & 0x7f } as f32;
+            let at = if sweep != 0 { (sweep - 1) as f32 } else { ((knob & 0x7f) as f32 + offset(n)).max(0.0).min(127.0) };
             busy |= if n < 2 {
                 let one = unsafe { &mut *planes.add(n) };
                 channel.run(wanted, at, ring, travel, 48_000.0, &mut [one])
@@ -277,7 +277,7 @@ pub unsafe fn filter_block() {
     if let Some(st) = state() {
         unsafe {
             st.orbite.block(&st.octo);
-            st.filter.block(core::array::from_fn(|n| st.orbite.sweeps[n].load(Relaxed)));
+            st.filter.block(core::array::from_fn(|n| st.orbite.sweeps[n].load(Relaxed)), |n| st.lfo.filter_offset(n));
             st.orbite.channels();
         }
     }
@@ -289,6 +289,17 @@ pub unsafe fn filter_block() {
 /// The computer has them anyway.
 #[function_entry_hook(din_send)]
 pub unsafe fn filter_din_send(data: *const u8, length: u32, route: u32) {
+    if route == 0 && !data.is_null() {
+        // From the computer: a clock is for the LFOs too.
+        if let Some(st) = state() {
+            for n in 0..length.min(256) as usize {
+                let byte = unsafe { data.add(n).read() };
+                if byte >= 0xf8 {
+                    st.lfo.realtime(byte, 2);
+                }
+            }
+        }
+    }
     if route == 1 && length <= 3 {
         let kind = unsafe { data.read() } & 0xf0;
         let quiet = state().is_some_and(|st| st.filter.ways()[2] == 0);

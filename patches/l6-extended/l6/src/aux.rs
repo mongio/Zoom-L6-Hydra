@@ -18,24 +18,24 @@ use crate::rust::prelude::*;
 const MODE_BYTES: usize = CONFIG + 0x30d;
 const STEREO: [u8; 2] = [0xa5, 0x5a];
 
-const B: usize = 0x2001_0a48;
-const C: usize = 0x2001_6f68;
-const LANES: usize = 10;
+pub const B: usize = 0x2001_0a48;
+pub const C: usize = 0x2001_6f68;
+pub const LANES: usize = 10;
 pub const CHANNELS: usize = 6;
 
 /// Mixer record of a lane, 0x15 bytes.
 const RECORD: usize = 0x15;
-const REC_PAN: usize = 0x08;
-const REC_AUX: usize = 0x0c;
+pub const REC_PAN: usize = 0x08;
+pub const REC_AUX: usize = 0x0c;
 const REC_MUTE: usize = 0x0e;
 /// The send a mute keeps.
 const REC_KEPT: usize = 0x10;
 
 /// Mono pan: left T[p], right T[127 - p]. Balance of a stereo channel: left lane
 /// T[p], right lane T[127 - p]. Send v: T[127 - v].
-const PAN_LAW: usize = 0x8008_db18;
-const BALANCE_LAW: usize = 0x8007_b6c0;
-const SEND_LAW: usize = 0x8008_dd24;
+pub const PAN_LAW: usize = 0x8008_db18;
+pub const BALANCE_LAW: usize = 0x8007_b6c0;
+pub const SEND_LAW: usize = 0x8008_dd24;
 
 const VIEW_AUX1: u8 = 4;
 const VIEW_AUX2: u8 = 5;
@@ -60,16 +60,19 @@ pub struct Aux {
     shown_until: AtomicU32,
 }
 
-fn table(base: usize, index: usize) -> f32 {
+pub fn table(base: usize, index: usize) -> f32 {
     unsafe { ((base + 4 * index.min(127)) as *const f32).read_volatile() }
 }
-fn c_f32(offset: usize) -> f32 {
+pub fn c_u8(offset: usize) -> u8 {
+    unsafe { ((C + offset) as *const u8).read_volatile() }
+}
+pub fn c_f32(offset: usize) -> f32 {
     unsafe { ((C + offset) as *const f32).read_volatile() }
 }
 fn record(lane: usize, field: usize) -> *mut u8 {
     (CONFIG + RECORD * lane + field) as *mut u8
 }
-fn get(lane: usize, field: usize) -> usize {
+pub fn get(lane: usize, field: usize) -> usize {
     (unsafe { record(lane, field).read_volatile() } as i8).clamp(0, 127) as usize
 }
 fn put(lane: usize, field: usize, value: usize) {
@@ -82,7 +85,7 @@ pub fn stereo() -> bool {
 }
 
 /// First lane of a panel channel, and its right one if it is stereo.
-fn lanes(channel: usize) -> (usize, Option<usize>) {
+pub fn lanes(channel: usize) -> (usize, Option<usize>) {
     if channel < 2 {
         (channel, None)
     } else {
@@ -91,7 +94,7 @@ fn lanes(channel: usize) -> (usize, Option<usize>) {
 }
 
 /// The AUX 2 value the stock code last set for a lane, from its gain.
-fn position(lane: usize) -> usize {
+pub fn position(lane: usize) -> usize {
     let gain = c_f32(0x160 + 8 * lane);
     let (mut best, mut best_error) = (64, f32::MAX);
     for value in 0..128 {
@@ -123,8 +126,16 @@ unsafe fn update(lane: usize) {
     }
 }
 
+fn moved(lane: usize, row: u32) -> bool {
+    state().is_some_and(|st| st.lfo.owns(lane, row))
+}
+
 #[function_entry_hook(mixer_update_lane_gain)]
 pub unsafe fn extended_lane_gain(lane: u32, row: u32, ramp: u32) {
+    if moved(lane as usize, row) {
+        // An LFO has it: its next step takes the new values.
+        return hook_done();
+    }
     if (row == 1 || row == 2) && (lane as usize) < LANES && stereo() {
         unsafe { update(lane as usize) };
         return hook_done();
@@ -138,7 +149,7 @@ pub unsafe fn extended_lane_gain(lane: u32, row: u32, ramp: u32) {
 pub unsafe fn extended_recompute(ramp: u32) {
     let done = hook_continue(ramp);
     if stereo() {
-        for lane in 0..LANES {
+        for lane in (0..LANES).filter(|lane| !moved(*lane, 1)) {
             unsafe { update(lane) };
         }
     }
@@ -369,6 +380,9 @@ pub fn step() {
 /// start from the louder side, so a peak does not move the image.
 #[function_entry_hook(dsp_output_stage)]
 pub unsafe fn extended_output_stage() {
+    if let Some(st) = state() {
+        unsafe { st.lfo.audio() };
+    }
     if stereo() {
         const LIMITERS: [usize; 2] = [B + 0x6260, B + 0x6290];
         let mut top = 0.0f32;
